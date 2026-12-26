@@ -1,0 +1,16 @@
+.env
+.voice-venv/
+bin/
+coccoc-tiktok-sync/
+data/settings.json
+data/cloud_deploy_meta.json
+data/render_env_ready.env
+data/session_secret
+data/tunnel_key*
+data/zalo*
+data/*browser_profile*/
+data/tts_cache/
+data/backups/
+data/generated_images/
+data/converted_voices/
+*.pdf

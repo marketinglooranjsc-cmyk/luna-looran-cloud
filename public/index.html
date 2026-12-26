@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Luna — Trung Tâm Trợ Lý Ảo 3D Đa Phòng Ban</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/styles.css" />
+    <link rel="stylesheet" href="/order_hub.css" />
+  </head>
+  <body>
+    <div class="ambient-bg" aria-hidden="true"></div>
+
+    <div class="app-shell">
+      <!-- Minimal Clean Topbar -->
+      <header class="topbar">
+        <div class="brand" id="brandHomeBtn" title="Về Trung tâm Luna">
+          <svg class="luna-moon-sm" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+            <path
+              d="M21.8 22.4C15.7 22.4 10.8 17.5 10.8 11.4C10.8 8.3 12.1 5.5 14.1 3.5C8.5 4.3 4.2 9.1 4.2 15C4.2 21.4 9.4 26.6 15.8 26.6C20.5 26.6 24.5 23.8 26.3 19.8C24.9 21.4 23.5 22.4 21.8 22.4Z"
+              fill="url(#lunaOrangeSm)"
+            />
+            <defs>
+              <linearGradient id="lunaOrangeSm" x1="4" y1="3" x2="26" y2="27" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#ff9b42" />
+                <stop offset="1" stop-color="#f96314" />
+              </linearGradient>
+            </defs>
+          </svg>
+          <span class="brand-name" id="assistantTitle">Luna</span>
+        </div>
+
+        <div class="topbar-actions">
+          <button id="lunaPowerBtn" class="pill-toggle" title="Khởi động / Cho Luna nghỉ">
+            <span class="status-dot"></span>
+            <span id="lunaPowerLabel">Khởi động Luna</span>
+          </button>
+          <button id="wakeToggleBtn" class="pill-toggle" title="Bật/tắt chế độ chờ khẩu lệnh Hey Luna">
+            <span class="status-dot"></span>
+            <span>Hey Luna</span>
+          </button>
+          <button id="ttsToggleBtn" class="pill-toggle active" title="Bật/tắt giọng đọc nữ">
+            🔊 <span>Giọng nữ</span>
+          </button>
+          <button id="tiktokReportTopBtn" class="pill-toggle" title="Mở Báo cáo Tiến độ Phát triển Kênh TikTok @looran.official">
+            🎵 <span>Kênh TikTok</span>
+          </button>
+          <button id="zaloTopBtn" class="pill-toggle" style="display:none" title="Nhóm Zalo — chỉ hiện khi anh Hiếu gọi Luna">
+            💬 <span>Nhóm Zalo</span>
+          </button>
+          <button id="execReportTopBtn" class="pill-toggle" title="Mở Dashboard Báo cáo Chỉ số các Phòng ban">
+            📊 <span>Báo cáo Chỉ số</span>
+          </button>
+          <button id="remoteAccessBtn" class="pill-toggle" title="Mở Luna trên máy tính khác hoặc điện thoại qua HTTPS">
+            🌐 <span>Đa thiết bị</span>
+          </button>
+          <button id="chatDrawerBtn" class="top-icon-btn" title="Lịch sử hội thoại">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <polyline points="12 7 12 12 15.5 14" />
+            </svg>
+            <span class="msg-count hidden" id="msgCountBadge">0</span>
+          </button>
+          <button id="settingsBtn" class="top-icon-btn" title="Cài đặt Luna & Giọng nói">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3" />
+              <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+            </svg>
+          </button>
+          <span class="top-divider"></span>
+          <div class="avatar-badge" title="Hiếu">H</div>
+        </div>
+      </header>
+
+      <!-- Photorealistic 3D Spatial Hub Stage -->
+      <main class="stage-viewport" id="stageViewport">
+        <div class="hub-stage" id="hubStage">
+          <div class="scene-3d-camera" id="hubCamera">
+            <!-- Scaled-down (0.84x) & Ultra-Faint Surrounding 3D Departments Ring -->
+            <div class="hub-ring-wrap">
+              <!-- Base Whisper-Faint 8 Departments (center masked out) -->
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img hub-ring-faint" draggable="false" aria-hidden="true" />
+
+              <!-- Per-Department Vivid 3D Illumination Overlays (brighten to 100% 3D when hovered or called!) -->
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img scene-lit lit-marketing" data-lit="marketing" draggable="false" aria-hidden="true" />
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img scene-lit lit-sales" data-lit="sales" draggable="false" aria-hidden="true" />
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img scene-lit lit-design" data-lit="design" draggable="false" aria-hidden="true" />
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img scene-lit lit-media" data-lit="media" draggable="false" aria-hidden="true" />
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img scene-lit lit-warehouse" data-lit="warehouse" draggable="false" aria-hidden="true" />
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img scene-lit lit-operations" data-lit="operations" draggable="false" aria-hidden="true" />
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img scene-lit lit-accounting" data-lit="accounting" draggable="false" aria-hidden="true" />
+              <img src="/assets/luna-awake-lit.jpg" alt="" class="scene-img scene-lit lit-hr" data-lit="hr" draggable="false" aria-hidden="true" />
+
+              <!-- Glowing Orange Energy Pulses along 3D PCB conduits -->
+              <svg class="pulse-svg" viewBox="0 0 1000 562.5" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                <defs>
+                  <filter id="energyGlow" x="-40%" y="-40%" width="180%" height="180%">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge>
+                      <feMergeNode in="blur" />
+                      <feMergeNode in="SourceGraphic" />
+                    </feMerge>
+                  </filter>
+                </defs>
+                <path id="pulse-marketing" d="M 461 186 V 163 Q 461 154 452 154 H 386 Q 376 154 376 144 V 131" class="energy-pulse" filter="url(#energyGlow)" />
+                <path id="pulse-sales" d="M 538 186 V 163 Q 538 154 547 154 H 614 Q 624 154 624 144 V 131" class="energy-pulse" filter="url(#energyGlow)" />
+                <path id="pulse-design" d="M 594 240 H 650 Q 660 240 660 230 V 225 Q 660 216 670 216 H 718" class="energy-pulse" filter="url(#energyGlow)" />
+                <path id="pulse-media" d="M 594 294 H 650 Q 660 294 660 304 V 318 Q 660 328 670 328 H 718" class="energy-pulse" filter="url(#energyGlow)" />
+                <path id="pulse-warehouse" d="M 541 344 V 370 Q 541 380 551 380 H 604 Q 614 380 614 390 V 402" class="energy-pulse" filter="url(#energyGlow)" />
+                <path id="pulse-operations" d="M 461 344 V 370 Q 461 380 451 380 H 396 Q 386 380 386 390 V 402" class="energy-pulse" filter="url(#energyGlow)" />
+                <path id="pulse-accounting" d="M 405 294 H 352 Q 342 294 342 304 V 318 Q 342 328 332 328 H 284" class="energy-pulse" filter="url(#energyGlow)" />
+                <path id="pulse-hr" d="M 405 240 H 352 Q 342 240 342 230 V 225 Q 342 216 332 216 H 284" class="energy-pulse" filter="url(#energyGlow)" />
+              </svg>
+
+              <!-- 8 Surrounding Department Hotspots -->
+              <button class="hotspot dept-hotspot hs-marketing" data-dept="marketing" type="button" aria-label="Phòng Marketing"></button>
+              <button class="hotspot dept-hotspot hs-sales" data-dept="sales" type="button" aria-label="Phòng Kinh doanh"></button>
+              <button class="hotspot dept-hotspot hs-design" data-dept="design" type="button" aria-label="Phòng Thiết kế LOORAN"></button>
+              <button class="hotspot dept-hotspot hs-media" data-dept="media" type="button" aria-label="Phòng Media"></button>
+              <button class="hotspot dept-hotspot hs-warehouse" data-dept="warehouse" type="button" aria-label="Phòng Kho vận"></button>
+              <button class="hotspot dept-hotspot hs-operations" data-dept="operations" type="button" aria-label="Phòng Vận hành"></button>
+              <button class="hotspot dept-hotspot hs-accounting" data-dept="accounting" type="button" aria-label="Phòng Kế toán"></button>
+              <button class="hotspot dept-hotspot hs-hr" data-dept="hr" type="button" aria-label="Phòng Nhân sự"></button>
+            </div>
+
+            <!-- Central High-Res Porcelain Luna Pedestal (Native 864x1152 Close-Up Portrait!) -->
+            <button class="luna-pedestal-hero asleep" id="hubCoreBtn" type="button" title="Nhấn để khởi động / nói chuyện với Luna">
+              <span class="luna-wake-halo"></span>
+              <span class="luna-ripple r1"></span>
+              <span class="luna-ripple r2"></span>
+
+              <div class="pedestal-ceramic-outer">
+                <div class="pedestal-glow-ring">
+                  <div class="pedestal-portrait-window">
+                    <img src="/assets/luna-portrait-asleep.jpg" alt="Luna đang nghỉ chờ" class="portrait-img portrait-asleep" id="sceneAsleepImg" draggable="false" />
+                    <img src="/assets/luna-portrait-awake.jpg" alt="Luna đã khởi động" class="portrait-img portrait-awake" id="sceneAwakeImg" draggable="false" />
+                  </div>
+                </div>
+              </div>
+
+              <span class="luna-live-pill" id="coreStatusSub">🌙 Nhấn để khởi động Luna</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Department Workspace Overlay (Revealed after Stage 1 Illuminate + Stage 2 Zoom) -->
+        <section class="dept-workspace hidden" id="deptWorkspace" aria-live="polite">
+          <div class="workspace-inner" id="workspaceInner"></div>
+        </section>
+
+        <!-- Motion Beam Transition HUD when summoning Team Analytics Report -->
+        <div class="report-motion-hud hidden" id="reportMotionHud" aria-hidden="true">
+          <div class="report-motion-ring"></div>
+          <div class="report-motion-pill">
+            <span class="rm-pulse-dot"></span>
+            <span id="reportMotionLabel">Đang tổng hợp báo cáo chỉ số...</span>
+          </div>
+        </div>
+
+        <!-- Executive Analytics Report Dashboard Overlay (3D Frosted Glass + Luna Porcelain & Warm Orange) -->
+        <section class="exec-report-overlay hidden" id="execReportOverlay" aria-live="polite">
+          <div class="exec-orb exec-orb-tr" aria-hidden="true"></div>
+          <div class="exec-orb exec-orb-bl" aria-hidden="true"></div>
+          <div class="exec-glass-shell" id="execGlassShell"></div>
+        </section>
+      </main>
+
+      <!-- Bottom Floating Luna Command Bar -->
+      <div class="command-dock-wrap">
+        <div class="quick-dept-popover hidden" id="quickDeptMenu">
+          <div class="qdept-title">Gọi nhanh phòng ban</div>
+          <div class="qdept-grid">
+            <button type="button" data-qdept="design">🎨 Thiết kế <small id="designHubTag">87/102</small></button>
+            <button type="button" data-qdept="media">🎬 Media <small id="mediaHubTag">163/184</small></button>
+            <button type="button" data-qdept="marketing">📣 Marketing</button>
+            <button type="button" data-qdept="sales">📈 Kinh doanh</button>
+            <button type="button" data-qdept="operations">⚙️ Vận hành</button>
+            <button type="button" data-qdept="warehouse">📦 Kho vận</button>
+            <button type="button" data-qdept="accounting">🧮 Kế toán</button>
+            <button type="button" data-qdept="hr">👥 Nhân sự</button>
+          </div>
+          <button type="button" class="qdept-tiktok-btn" data-open-exec-report="tiktok">
+            🎵 Báo cáo Phát triển Kênh TikTok @looran.official <span>+71 Flw</span>
+          </button>
+        </div>
+
+        <div class="live-reply-toast hidden" id="liveReplyToast">
+          <span class="toast-dot"></span>
+          <p id="liveReplyText"></p>
+          <button id="toastOpenChatBtn" class="toast-link" type="button">Chi tiết</button>
+          <button id="toastCloseBtn" class="toast-close" type="button">✕</button>
+        </div>
+
+        <div class="attached-files-bar hidden" id="attachedFilesBar"></div>
+
+        <input type="file" id="briefFileInput" class="hidden" accept=".csv,audio/*,.mp3,.wav,.m4a,.ogg,image/*,video/*,.pdf,.doc,.docx,.ppt,.pptx" />
+
+        <form class="command-dock" id="chatForm">
+          <button type="button" class="dock-plus-btn" id="quickSuggestBtn" title="Gợi ý lệnh nhanh / Chuyển phòng">
+            <svg class="dock-icon-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="12" y1="5" x2="12" y2="19" />
+              <line x1="5" y1="12" x2="19" y2="12" />
+            </svg>
+            <svg class="dock-icon-moon hidden" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+              <path
+                d="M21.8 22.4C15.7 22.4 10.8 17.5 10.8 11.4C10.8 8.3 12.1 5.5 14.1 3.5C8.5 4.3 4.2 9.1 4.2 15C4.2 21.4 9.4 26.6 15.8 26.6C20.5 26.6 24.5 23.8 26.3 19.8C24.9 21.4 23.5 22.4 21.8 22.4Z"
+                fill="url(#lunaDockMoon)"
+              />
+              <defs>
+                <linearGradient id="lunaDockMoon" x1="4" y1="3" x2="26" y2="27" gradientUnits="userSpaceOnUse">
+                  <stop stop-color="#ff9b42" />
+                  <stop offset="1" stop-color="#f96314" />
+                </linearGradient>
+              </defs>
+            </svg>
+          </button>
+          <span class="dock-sep"></span>
+          <input
+            type="text"
+            id="textInput"
+            placeholder="Hỏi Luna bất cứ điều gì..."
+            autocomplete="off"
+          />
+          <span class="dock-status hidden" id="voiceStatus">Sẵn sàng</span>
+          <button type="button" class="dock-attach-btn hidden" id="attachFileBtn" title="Đính kèm tệp tham khảo vào brief">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+            </svg>
+          </button>
+          <button type="button" class="dock-mic-btn" id="micBtn" title="Nhấn để nói với Luna">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z" />
+              <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
+              <line x1="12" y1="19" x2="12" y2="22" />
+            </svg>
+          </button>
+          <span class="dock-sep"></span>
+          <button type="submit" class="dock-send-btn" title="Gửi lệnh">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="19" x2="12" y2="5" />
+              <polyline points="5 12 12 5 19 12" />
+            </svg>
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Slide-over Chat Drawer -->
+    <aside class="chat-drawer hidden" id="chatDrawer">
+      <div class="drawer-header">
+        <div>
+          <h3>Hội thoại với Luna</h3>
+          <p id="modeBadge">Giọng nữ tiếng Việt · Sẵn sàng</p>
+        </div>
+        <div class="drawer-actions">
+          <button id="clearChatBtn" class="chip-btn small" type="button">Xóa</button>
+          <button id="closeDrawerBtn" class="icon-btn small" type="button">✕</button>
+        </div>
+      </div>
+      <div class="chat-messages" id="chatMessages"></div>
+    </aside>
+
+    <!-- Settings Modal -->
+    <div id="settingsModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" id="modalBackdrop"></div>
+      <div class="modal-card">
+        <div class="modal-header">
+          <h3>⚙️ Cài đặt Luna &amp; Giọng nói</h3>
+          <button id="closeSettingsBtn" class="icon-btn small" type="button">✕</button>
+        </div>
+        <form id="settingsForm" class="settings-form">
+          <div class="field-row">
+            <div class="field">
+              <label for="assistantNameInput">Tên trợ lý</label>
+              <input type="text" id="assistantNameInput" value="Luna" />
+            </div>
+            <div class="field">
+              <label for="defaultCityInput">Thành phố mặc định</label>
+              <input type="text" id="defaultCityInput" value="TP. Hồ Chí Minh" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="ttsEngineSelect">Bộ máy Giọng nói Tiếng Việt</label>
+            <select id="ttsEngineSelect">
+              <option value="luna-clone">💎 Giọng Luna Nhân Bản Gốc 48kHz (Trích xuất từ Video của anh Hiếu · Không giới hạn)</option>
+              <option value="elevenlabs">🎙️ ElevenLabs — Giọng Người Thật (Hỗ trợ Voice Library &amp; Clone)</option>
+              <option value="gemini-south">✨ Gemini AI — Giọng Nữ Sài Gòn (Zephyr)</option>
+              <option value="fpt-south">FPT.AI — Giọng Nữ Miền Nam (Linh San / Lan Nhi / Mỹ An)</option>
+              <option value="cloud-basic">Giọng Nữ Cơ Bản (Đọc nhanh · Ít cảm xúc)</option>
+            </select>
+          </div>
+
+          <div id="elevenlabsSection" style="display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:var(--surface-soft);border:1px solid rgba(249,115,22,0.35);">
+            <div class="field-row">
+              <div class="field">
+                <label for="elevenlabsKeyInput" style="display:flex;justify-content:space-between;align-items:center;">
+                  <span>ElevenLabs API Key</span>
+                  <a href="https://elevenlabs.io/app/settings/api-keys" target="_blank" rel="noopener" style="color:var(--orange);text-decoration:none;font-size:0.72rem;">Lấy Key ↗</a>
+                </label>
+                <input type="password" id="elevenlabsKeyInput" placeholder="Dán mã sk_... của ElevenLabs vào đây" />
+                <small id="elevenlabsKeyStatus" class="hint"></small>
+              </div>
+              <div class="field">
+                <label for="elevenlabsModelSelect">Model ElevenLabs</label>
+                <select id="elevenlabsModelSelect">
+                  <option value="eleven_flash_v2_5">Flash v2.5 (Tiếng Việt nhanh &amp; tự nhiên)</option>
+                  <option value="eleven_v3">Eleven v3 (Biểu cảm cao nhất)</option>
+                  <option value="eleven_multilingual_v2">Multilingual v2 (Đầm &amp; truyền cảm)</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-row">
+              <div class="field">
+                <label for="elevenlabsVoiceSelect">Giọng ElevenLabs đã chọn</label>
+                <select id="elevenlabsVoiceSelect">
+                  <option value="WFDoCi084FlAxSbpBEfC">🌸 Saigon Lily — Nữ miền Nam (Sài Gòn) tự nhiên, ấm áp</option>
+                  <option value="cgSgspJ2msm6clMCkdW9">Jessica — Nữ trẻ, ngọt ngào</option>
+                  <option value="FGY2WhTYpPnrIDTdsKH5">Laura — Nữ trẻ, tươi tắn</option>
+                  <option value="EXAVITQu4vr4xnSDxMaL">Sarah — Nữ dịu dàng</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="elevenlabsVoiceIdInput">Voice ID / Link ElevenLabs</label>
+                <div style="display:flex;gap:6px;">
+                  <input type="text" id="elevenlabsVoiceIdInput" value="WFDoCi084FlAxSbpBEfC" placeholder="WFDoCi084FlAxSbpBEfC hoặc link voice" style="flex:1;" />
+                  <button type="button" id="loadElevenVoicesBtn" class="chip-btn" title="Tải danh sách giọng đã lưu trong ElevenLabs của bạn">🔄 Tải</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="field" id="geminiVoiceRow">
+            <label for="geminiTtsVoiceSelect">Giọng dự phòng Gemini (Tự nhiên · Sài Gòn)</label>
+            <select id="geminiTtsVoiceSelect">
+              <option value="Zephyr">Zephyr — Nữ trẻ Sài Gòn · Tự nhiên, rõ chữ (Mặc định)</option>
+              <option value="Aoede">Aoede — Nữ · Ấm áp, đầm giọng</option>
+              <option value="Despina">Despina — Nữ · Nhẹ nhàng, êm tai</option>
+              <option value="Leda">Leda — Nữ trẻ · Giọng cao</option>
+            </select>
+          </div>
+
+          <div class="field-row" id="fptSettingsRow">
+            <div class="field">
+              <label for="fptVoiceSelect">Giọng FPT.AI miền Nam</label>
+              <select id="fptVoiceSelect">
+                <option value="linhsan">Linh San (Nữ miền Nam)</option>
+                <option value="lannhi">Lan Nhi (Nữ miền Nam)</option>
+                <option value="myan">Mỹ An (Nữ miền Nam)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fptKeyInput">FPT.AI API Key (tùy chọn)</label>
+              <input type="password" id="fptKeyInput" placeholder="Nhập FPT.AI key..." />
+              <small id="fptKeyStatus" class="hint"></small>
+            </div>
+          </div>
+
+          <div class="field-row">
+            <div class="field">
+              <label for="ttsRateInput">Tốc độ nói (<span id="ttsRateVal">1.02</span>x)</label>
+              <input type="range" id="ttsRateInput" min="0.8" max="1.35" step="0.05" value="1.02" />
+            </div>
+            <div class="field" style="justify-content:flex-end;">
+              <button type="button" id="testVoiceBtn" class="chip-btn" style="justify-content:center;">🔊 Nghe thử giọng Luna</button>
+            </div>
+          </div>
+
+          <hr style="border:none;border-top:1px solid var(--border);margin:2px 0;" />
+
+          <div class="field">
+            <label for="providerSelect">Nhà cung cấp AI (tùy chọn)</label>
+            <select id="providerSelect">
+              <option value="gemini">Google Gemini (Khuyên dùng)</option>
+              <option value="openai">OpenAI (GPT-4o-mini)</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="geminiKeyInput">Gemini API Key</label>
+              <input type="password" id="geminiKeyInput" placeholder="AIza..." />
+              <small id="geminiKeyStatus" class="hint"></small>
+            </div>
+            <div class="field">
+              <label for="openaiKeyInput">OpenAI API Key</label>
+              <input type="password" id="openaiKeyInput" placeholder="sk-..." />
+              <small id="openaiKeyStatus" class="hint"></small>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" id="cancelSettingsBtn" class="btn-secondary">Hủy</button>
+            <button type="submit" class="btn-primary">Lưu cài đặt</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Multi-Device HTTPS Access Modal -->
+    <div id="remoteModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" id="remoteBackdrop"></div>
+      <div class="modal-card" style="width:min(540px,calc(100vw - 32px));">
+        <div class="modal-header">
+          <h3>🌐 Sử dụng Luna trên nhiều máy &amp; Điện thoại</h3>
+          <button id="closeRemoteBtn" class="icon-btn small" type="button">✕</button>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:13px;">
+          <div style="padding:12px 14px;border-radius:16px;background:var(--orange-soft);border:1px solid rgba(249,115,22,0.3);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
+              <strong style="font-size:0.84rem;color:#c2410c;" id="remoteStatusLabel">🟢 Đang kết nối Cloudflare HTTPS...</strong>
+              <button type="button" id="refreshRemoteBtn" class="chip-btn" style="padding:4px 10px;font-size:0.72rem;">🔄 Làm mới</button>
+            </div>
+            <p style="font-size:0.78rem;color:var(--text-secondary);line-height:1.45;">
+              Mở đường link <strong>HTTPS</strong> bên dưới trên bất kỳ máy tính khác (Windows/Mac) hoặc điện thoại (4G/Wi-Fi) là dùng được ngay cả <strong>Mic thu âm</strong> lẫn <strong>Giọng Luna nhân bản 48kHz</strong>.
+            </p>
+          </div>
+
+          <div class="field">
+            <label>⚡ Link HTTPS dùng trên máy khác / Điện thoại (đăng nhập bằng Tên + PIN cá nhân — cấp tại Marketing → Order nội bộ → ⚙)</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="remoteMagicUrlInput" readonly placeholder="Đang khởi tạo link HTTPS..." style="flex:1;background:#f8fafc;font-weight:600;" />
+              <button type="button" id="copyRemoteUrlBtn" class="btn-primary">📋 Copy</button>
+            </div>
+          </div>
+
+          <div class="field" id="cfFixedBox" style="background:#fff8f2;border:1px solid rgba(249,115,22,.3);border-radius:16px;padding:12px 14px;">
+            <label>📌 Link CỐ ĐỊNH của công ty (Cloudflare) — dạng https://luna.tên-miền-công-ty</label>
+            <input type="text" id="cfFixedUrlInput" placeholder="https://luna.ten-mien-cua-cong-ty.vn" style="margin-bottom:6px;font-weight:600;" />
+            <input type="password" id="cfTokenInput" placeholder="Token từ Cloudflare Zero Trust (dán 1 lần)" autocomplete="off" style="margin-bottom:8px;" />
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <button type="button" id="cfSaveBtn" class="btn-primary">🔒 Kích hoạt link cố định</button>
+              <small id="cfHint" class="hint"></small>
+            </div>
+            <small class="hint" style="display:block;margin-top:6px;">Link cố định chỉ hoạt động khi máy tính này đang bật và Luna đang chạy.</small>
+          </div>
+
+          <div class="field" id="remoteFixedRow" style="display:none;">
+            <label>📌 Link CỐ ĐỊNH không bao giờ đổi (Lưu Bookmark lâu dài)</label>
+            <div style="display:flex;gap:8px;">
+              <input type="text" id="remoteFixedUrlInput" readonly style="flex:1;background:#f8fafc;font-weight:600;" />
+              <button type="button" id="copyRemoteFixedBtn" class="chip-btn">📋 Copy cố định</button>
+            </div>
+            <small id="remoteFixedPassHint" class="hint" style="color:#c2410c;font-weight:600;"></small>
+          </div>
+
+          <div style="display:flex;align-items:center;gap:16px;padding:12px 14px;border-radius:16px;background:var(--surface-soft);border:1px solid var(--border);">
+            <img id="remoteQrImg" alt="QR mở Luna trên điện thoại" style="width:108px;height:108px;border-radius:12px;background:#fff;padding:6px;border:1px solid var(--border);display:none;" />
+            <div style="flex:1;display:flex;flex-direction:column;gap:8px;">
+              <div class="field" id="remotePinRow" style="display:none">
+                <label for="remotePinInput">Mã PIN bảo mật khi mở từ máy khác</label>
+                <div style="display:flex;gap:8px;">
+                  <input type="text" id="remotePinInput" value="6868" placeholder="VD: 6868" style="width:120px;font-weight:800;letter-spacing:0.12em;text-align:center;" />
+                  <button type="button" id="saveRemotePinBtn" class="chip-btn">💾 Lưu PIN</button>
+                </div>
+              </div>
+              <small id="remoteLanInfo" class="hint"></small>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Zalo Work Groups AI Digest & Whitelist Modal -->
+    <div id="zaloModal" class="modal hidden" role="dialog" aria-modal="true">
+      <div class="modal-backdrop" id="zaloBackdrop"></div>
+      <div class="modal-card zalo-modal-card">
+        <div class="modal-header">
+          <div>
+            <h3>💬 Trung tâm Nhóm Zalo Công việc · Luna AI</h3>
+            <small id="zaloHeaderSub" style="color:var(--text-secondary);font-size:0.78rem;">
+              🔒 Bảo mật riêng tư: Luna chỉ đọc đúng các Nhóm Công việc anh Hiếu tích chọn (bỏ qua 100% tin nhắn cá nhân 1-1)
+            </small>
+          </div>
+          <button id="closeZaloBtn" class="icon-btn small" type="button">✕</button>
+        </div>
+        <div id="zaloModalBody" class="zalo-modal-body"></div>
+      </div>
+    </div>
+
+    <!-- Reminder Alarm Toast -->
+    <div id="alarmToast" class="alarm-toast hidden">
+      <div class="alarm-content">
+        <strong>⏰ Đến giờ nhắc nhở!</strong>
+        <p id="alarmText"></p>
+      </div>
+      <button id="dismissAlarmBtn" class="btn-primary small" type="button">Đã hiểu</button>
+    </div>
+
+    <script src="/analytics_dashboard.js"></script>
+  <script src="/order_hub.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

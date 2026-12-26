@@ -1,0 +1,13 @@
+{
+  "name": "jarvis-voice-assistant",
+  "version": "1.0.0",
+  "description": "Trợ lý ảo điều khiển bằng giọng nói với Wake Word, AI (Gemini/OpenAI) và điều khiển Windows",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

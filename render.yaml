@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: luna-looran
+    runtime: node
+    plan: free
+    region: singapore
+    buildCommand: echo "Zero dependencies - ready"
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: LUNA_CLOUD
+        value: "1"
+      - key: LUNA_SESSION_SECRET
+        generateValue: true
+      - key: GITHUB_STATE_REPO
+        sync: false
+      - key: GITHUB_STATE_TOKEN
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false

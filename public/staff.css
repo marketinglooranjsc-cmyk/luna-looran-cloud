@@ -1,0 +1,62 @@
+/* Cổng nhân viên: chỉ Order nội bộ + xem kênh TikTok — cùng concept Luna (sứ trắng · kính mờ · cam) */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body {
+  display: flex; flex-direction: column; overflow: hidden;
+  font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; color: #222834; -webkit-font-smoothing: antialiased;
+  background: radial-gradient(circle at 12% 6%, rgba(251,146,60,.16), transparent 36%), radial-gradient(circle at 92% 92%, rgba(249,115,22,.1), transparent 40%), #ececf0;
+}
+.st-top { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 22px; }
+.st-brand { display: flex; align-items: center; gap: 11px; }
+.st-orb { width: 38px; height: 38px; border-radius: 14px; display: grid; place-items: center; font-size: 1.1rem; color: #fff; background: linear-gradient(145deg, #ffa95e, #f26a10); box-shadow: 0 12px 22px -9px rgba(249,115,22,.7); }
+.st-brand strong { display: block; font-size: .98rem; font-weight: 800; letter-spacing: -.01em; line-height: 1.15; }
+.st-brand span { font-size: .68rem; color: #8a94a6; font-weight: 600; }
+.st-tabs { display: flex; gap: 3px; background: rgba(226,231,240,.7); padding: 3px; border-radius: 999px; margin-left: 10px; }
+.st-tab { border: 0; background: transparent; padding: 7px 16px; border-radius: 999px; font: 700 .8rem inherit; font-family: inherit; color: #566175; cursor: pointer; }
+.st-tab.active { background: #fff; color: #ea580c; box-shadow: 0 6px 14px -6px rgba(249,115,22,.4); }
+.st-user { margin-left: auto; display: flex; align-items: center; gap: 9px; }
+.st-chip { padding: 5px 13px; border-radius: 999px; background: #fff; border: 1px solid rgba(226,232,240,.95); font-size: .74rem; font-weight: 700; box-shadow: 0 8px 16px -12px rgba(30,41,59,.35); }
+.st-main { flex: 1; min-width: 0; min-height: 0; padding: 0 22px 18px; display: flex; overflow: hidden; }
+.st-pane { display: none; flex: 1; min-width: 0; min-height: 0; }
+.st-pane.active { display: flex; }
+.st-scroll { flex: 1; overflow: auto; padding: 4px 2px 10px; scrollbar-width: thin; scrollbar-color: rgba(249,115,22,.32) transparent; }
+.st-empty { padding: 60px; text-align: center; color: #8a94a6; font-weight: 700; }
+
+.tk-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+.tk-head h2 { font-size: 1.1rem; font-weight: 800; letter-spacing: -.01em; }
+.tk-head span { font-size: .74rem; color: #8a94a6; font-weight: 700; }
+.tk-grid4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tk-card { background: rgba(255,255,255,.94); border: 1px solid rgba(226,232,240,.95); border-radius: 20px; padding: 14px 16px; box-shadow: 0 16px 30px -22px rgba(30,41,59,.4); }
+.tk-card h3 { font-size: .8rem; font-weight: 800; margin-bottom: 8px; }
+.tk-kpi small { font-size: .68rem; color: #8a94a6; font-weight: 700; }
+.tk-kpi strong { display: block; font-size: 1.7rem; font-weight: 800; letter-spacing: -.03em; margin: 3px 0; }
+.tk-kpi .d.neg { color: #be123c; background: #ffe4e6; }
+.tk-kpi .d { display: inline-block; font-size: .68rem; font-weight: 800; color: #15803d; background: #dcfce7; padding: 2px 9px; border-radius: 999px; }
+.tk-kpi p { font-size: .68rem; color: #566175; margin-top: 6px; line-height: 1.45; }
+.tk-two { display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tk-bar { display: flex; height: 12px; border-radius: 99px; overflow: hidden; background: #eef1f6; margin: 6px 0 6px; }
+.tk-seg { height: 100%; }
+.tk-leg { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .68rem; color: #566175; font-weight: 600; margin-bottom: 10px; }
+.tk-leg i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; }
+.tk-grp b { font-size: .74rem; }
+.tk-grp small { display: block; font-size: .64rem; color: #8a94a6; margin-top: 1px; }
+.tk-hours { display: flex; align-items: flex-end; gap: 3px; height: 120px; padding-top: 8px; }
+.tk-hcol { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; font-size: .55rem; color: #8a94a6; font-weight: 700; }
+.tk-hbar { width: 100%; border-radius: 5px 5px 2px 2px; background: linear-gradient(180deg, #fdba74, #fb923c); min-height: 3px; }
+.tk-hbar.peak { background: linear-gradient(180deg, #ff9238, #ea580c); }
+.tk-tablewrap { overflow: auto; border: 1px solid rgba(226,232,240,.95); border-radius: 16px; background: #fff; margin-bottom: 14px; }
+.tk-table { width: 100%; border-collapse: collapse; font-size: .72rem; }
+.tk-table th { background: #faf8fc; text-align: left; padding: 8px 11px; font-size: .6rem; text-transform: uppercase; letter-spacing: .06em; color: #7a8599; border-bottom: 1px solid rgba(203,213,225,.9); white-space: nowrap; }
+.tk-table td { padding: 7px 11px; border-bottom: 1px solid rgba(226,232,240,.8); border-right: 1px solid rgba(238,241,247,.95); white-space: nowrap; }
+.tk-table td.t { white-space: normal; min-width: 260px; font-weight: 600; }
+.tk-table td.n, .tk-table th.n { text-align: right; }
+.tk-table tr:hover td { background: #fff5ea; }
+.tk-sec { font-size: .8rem; font-weight: 800; margin: 4px 0 8px; }
+.tk-ins { border-left: 3px solid #f97316; }
+.tk-ins b { display: block; font-size: .64rem; color: #ea580c; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 3px; }
+.tk-ins h4 { font-size: .8rem; margin-bottom: 4px; }
+.tk-ins p { font-size: .72rem; color: #566175; line-height: 1.5; }
+
+@media (max-width: 760px) {
+  .st-top { padding: 10px 12px; } .st-main { padding: 0 10px 12px; } .st-brand span { display: none; }
+}

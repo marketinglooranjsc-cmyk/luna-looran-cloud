@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Luna — Order nội bộ &amp; Kênh TikTok</title>
+  <link rel="stylesheet" href="/order_hub.css" />
+  <link rel="stylesheet" href="/staff.css" />
+</head>
+<body>
+  <header class="st-top">
+    <div class="st-brand">
+      <div class="st-orb">🌙</div>
+      <div><strong>Luna · LOORAN</strong><span>Cổng Order nội bộ &amp; Kênh TikTok</span></div>
+    </div>
+    <nav class="st-tabs">
+      <button class="st-tab active" data-tab="orders">📝 Order nội bộ</button>
+      <button class="st-tab" data-tab="tiktok">🎵 Kênh TikTok</button>
+    </nav>
+    <div class="st-user">
+      <span class="st-chip" id="stUser">…</span>
+      <button class="oh-btn small" id="stLogout">Đăng xuất</button>
+    </div>
+  </header>
+  <main class="st-main">
+    <section class="st-pane active" id="pane-orders"><div class="oh-embed" id="stOrderMount"></div></section>
+    <section class="st-pane" id="pane-tiktok"><div class="st-scroll" id="stTikTok"><div class="st-empty">Đang tải số liệu kênh…</div></div></section>
+  </main>
+  <script src="/order_hub.js"></script>
+  <script src="/staff.js"></script>
+</body>
+</html>
