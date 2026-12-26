@@ -394,7 +394,7 @@ const server = http.createServer(async (req, res) => {
         session,
         // Thiết bị từ xa: luôn ghi nhật ký bằng đúng tên đã đăng nhập (không giả danh được)
         readJsonBody: async (r) => {
-          const b = await readJsonBody(r);
+          const b = await readJsonBody(r, 8 * 1024 * 1024);
           if (!session.isLocal) b.actor = session.name;
           return b;
         },

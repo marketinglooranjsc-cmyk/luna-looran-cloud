@@ -4,7 +4,7 @@
 
   const STATUSES = ['Chưa bắt đầu', 'Đang tiến hành', 'Chờ duyệt', 'Xong'];
   const CONTENT_ST = ['Chưa có order', 'Chưa bắt đầu', 'Đang triển khai', 'Xong'];
-  const LS = { actor: 'luna_order_actor', table: 'luna_order_table', view: 'luna_order_view', scale: 'luna_order_scale', cols: 'luna_order_cols_v4' };
+  const LS = { actor: 'luna_order_actor', table: 'luna_order_table', view: 'luna_order_view', scale: 'luna_order_scale', cols: 'luna_order_cols_v5' };
   const SCALES = [0.72, 0.79, 0.86, 0.93, 1, 1.1];
   const ICON = { design: '🎨', media: '🎬', content: '✍️', sheet: '📗' };
 
@@ -23,8 +23,8 @@
       { g: 'Nội dung brief' },
       { k: 'Text title', t: 'area', full: true, label: 'Text title (chữ đặt trên ấn phẩm)' },
       { k: 'Text nội dung', t: 'area', full: true, label: 'Nội dung / Brief chi tiết' },
-      { k: 'Reference', t: 'text', full: true, label: 'Link tham chiếu' },
-      { k: 'Ref hình ảnh', t: 'text', full: true, label: 'Link ảnh tham chiếu' },
+      { k: 'Reference', t: 'reflink', full: true, label: 'Link Ref / Mẫu tham chiếu (Pinterest, Canva, Drive, TikTok...)' },
+      { k: 'Ref hình ảnh', t: 'refimg', full: true, label: 'Ảnh Ref (Ctrl+V dán ảnh chụp màn hình · Kéo thả · Tải ảnh · Link ảnh)' },
       { k: 'Note', t: 'area', full: true, label: 'Ghi chú' },
       { g: 'Nghiệm thu & liên kết' },
       { k: 'Link nghiệm thu', t: 'text', full: true, label: 'Link nghiệm thu (Drive)' },
@@ -36,6 +36,8 @@
       { k: 'Loại nội dung', t: 'chips', opts: ['Video', 'Motion'], full: true },
       { k: 'KB order (Gửi link)', t: 'text', full: true, label: 'Kịch bản order (link Google Sheet / Drive)' },
       { k: 'Text nội dung', t: 'area', full: true, label: 'Text nội dung / Kịch bản chi tiết (Thumbnail · Text · Thoại · Cảnh quay)' },
+      { k: 'Reference', t: 'reflink', full: true, label: 'Link Ref / Video mẫu tham chiếu (TikTok, Drive, Pinterest...)' },
+      { k: 'Ref hình ảnh', t: 'refimg', full: true, label: 'Ảnh Ref / Storyboard (Ctrl+V dán ảnh · Kéo thả · Tải ảnh)' },
       { g: 'Quay' },
       { k: 'Ngày quay', t: 'date' },
       { k: 'Người quay', t: 'person' },
@@ -59,7 +61,8 @@
       { k: 'Nền tảng', t: 'chips', opts: ['TikTok', 'Meta', 'Website', 'Khác'], full: true },
       { k: 'Kênh đăng tải', t: 'chips', opts: ['@looran.official', '@chuyentruocguong', '@looran.thu2', 'Fanpage', 'Instagram', 'Threads', 'Website', 'Khác'], full: true },
       { k: 'Nội dung', t: 'area', full: true, label: 'Nội dung / Kịch bản' },
-      { k: 'Reference', t: 'text', full: true, label: 'Link tham chiếu' },
+      { k: 'Reference', t: 'reflink', full: true, label: 'Link Ref / Mẫu tham chiếu' },
+      { k: 'Ref hình ảnh', t: 'refimg', full: true, label: 'Ảnh Ref đính kèm (tự động đẩy sang Thiết kế & Media)' },
       { k: 'Note', t: 'area', full: true, label: 'Ghi chú chung' },
       { g: 'Sản xuất & đăng bài' },
       { k: 'VJ PIC', t: 'text' },
@@ -263,6 +266,85 @@
     return `<tr class="oh-grp-row">${spans.map((g) => `<th colspan="${g.span}" class="${g.cg} ${g.stickyKey === 'stk' ? 'stk stk-1' : ''}">${esc(GRP_LABELS[g.cg] || '')}</th>`).join('')}</tr>`;
   }
 
+  function splitRefTokens(raw) {
+    if (!raw) return [];
+    return String(raw)
+      .split(/[\r\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+
+  function classifyRefToken(tok) {
+    if (!tok) return null;
+    if (tok.startsWith('/api/orders/ref-img/')) {
+      return { kind: 'img', src: tok, href: tok, label: 'Ảnh Ref' };
+    }
+    if (/^https?:\/\//i.test(tok)) {
+      if (/\.(png|jpe?g|webp|gif|avif|svg)(\?.*)?$/i.test(tok)) {
+        return { kind: 'img', src: tok, href: tok, label: 'Ảnh Ref' };
+      }
+      const dm = tok.match(/drive\.google\.com\/file\/d\/([a-zA-Z0-9_-]+)/i);
+      if (dm) {
+        return { kind: 'drive-img', src: `https://drive.google.com/thumbnail?id=${dm[1]}&sz=w320`, href: tok, label: '📁 Drive' };
+      }
+      if (/pinterest\.|pin\.it/i.test(tok)) return { kind: 'link', cls: 'pin', href: tok, label: '📌 Pinterest' };
+      if (/canva\./i.test(tok)) return { kind: 'link', cls: 'canva', href: tok, label: '🎨 Canva' };
+      if (/chatgpt\.com|openai\.com/i.test(tok)) return { kind: 'link', cls: 'gpt', href: tok, label: '🤖 ChatGPT' };
+      if (/tiktok\.com/i.test(tok)) return { kind: 'link', cls: '', href: tok, label: '🎬 TikTok' };
+      if (/facebook\.com|fb\.watch/i.test(tok)) return { kind: 'link', cls: '', href: tok, label: '📘 FB Ref' };
+      if (/docs\.google\.com\/spreadsheets/i.test(tok)) return { kind: 'link', cls: '', href: tok, label: '📗 Sheet Ref' };
+      if (/drive\.google\.com/i.test(tok)) return { kind: 'link', cls: '', href: tok, label: '📁 Drive Ref' };
+      if (/magnific\.|freepik\./i.test(tok)) return { kind: 'link', cls: '', href: tok, label: '🖼 Mẫu PSD' };
+      return { kind: 'link', cls: '', href: tok, label: '🔗 Link Ref' };
+    }
+    if (/\.(png|jpe?g|webp|gif)$/i.test(tok)) {
+      return { kind: 'larkfile', label: tok };
+    }
+    return { kind: 'text', label: tok };
+  }
+
+  function collectRowRefs(refLinkVal, refImgVal) {
+    const seen = new Set();
+    const items = [];
+    for (const tok of [...splitRefTokens(refImgVal), ...splitRefTokens(refLinkVal)]) {
+      if (seen.has(tok)) continue;
+      seen.add(tok);
+      const info = classifyRefToken(tok);
+      if (info) items.push({ raw: tok, ...info });
+    }
+    return items;
+  }
+
+  function refCellHtml(refLinkVal, refImgVal) {
+    const items = collectRowRefs(refLinkVal, refImgVal);
+    if (!items.length) return '<span class="oh-mut">—</span>';
+    const imgs = items.filter((x) => x.kind === 'img' || x.kind === 'drive-img');
+    const links = items.filter((x) => x.kind === 'link');
+    const larkFiles = items.filter((x) => x.kind === 'larkfile');
+    const parts = [];
+
+    for (const im of imgs.slice(0, 3)) {
+      parts.push(
+        `<img class="oh-refthumb" src="${esc(im.src)}" data-zoom="${esc(im.src)}" data-href="${esc(im.href)}" alt="Ảnh Ref" title="Bấm xem lớn ảnh Ref" loading="lazy" onerror="this.outerHTML='<a class=\\'oh-refpill\\' href=\\'${esc(im.href)}\\' target=\\'_blank\\' rel=\\'noopener\\'>${esc(im.label)} ↗</a>'" />`
+      );
+    }
+    if (imgs.length > 3) parts.push(`<span class="oh-refmore">+${imgs.length - 3}</span>`);
+
+    const maxLinks = imgs.length ? 1 : 2;
+    for (const lk of links.slice(0, maxLinks)) {
+      parts.push(`<a class="oh-refpill ${lk.cls || ''}" href="${esc(lk.href)}" target="_blank" rel="noopener" title="${esc(lk.href)}">${esc(lk.label)} ↗</a>`);
+    }
+    if (links.length > maxLinks) parts.push(`<span class="oh-refmore">+${links.length - maxLinks}</span>`);
+
+    if (!imgs.length && !links.length && larkFiles.length) {
+      parts.push(`<span class="oh-refpill larkfile" title="Tệp đính kèm cũ trên Lark (${esc(larkFiles.map((x) => x.label).join(', '))}) — mở order và bấm Ctrl+V để dán ảnh trực tiếp">📎 ${larkFiles.length} ảnh Lark</span>`);
+    }
+    if (!parts.length) {
+      return `<span class="oh-ell oh-mut" title="${esc(items.map((x) => x.label).join(', '))}">${esc(items[0].label)}</span>`;
+    }
+    return `<div class="oh-refcell">${parts.join('')}</div>`;
+  }
+
   function briefTextCell(textVal, linkVal) {
     const cleanTxt = String(textVal || '').replace(/\s+/g, ' ').trim();
     const hasLink = /^https?:/i.test(String(linkVal || '').trim());
@@ -277,42 +359,49 @@
   function colDefs() {
     const ac = assigneeCol();
     const id = { k: 'id', label: 'Mã', w: 72, min: 56, stk: 1, cg: 'cg-plan', cell: (r) => `<span class="oh-id">${esc(r._id)}</span>` };
-    const title = { k: 'title', label: 'Tiêu đề', w: 220, min: 120, stk: 2, cg: 'cg-plan', cell: (r) => `<span class="oh-ell t" title="${esc(r['Tiêu đề'])}">${esc(r['Tiêu đề'])}</span>` };
-    const reqPic = { k: 'requester', label: 'PIC Order', w: 92, cg: 'cg-plan', cell: (r) => picBadge(r['Người order']) };
-    const fmtCol = { k: 'type', label: 'Format', w: 88, cg: 'cg-coord', cell: (r) => fmtBadge(r['Loại nội dung']) };
+    const title = { k: 'title', label: 'Tiêu đề', w: 215, min: 120, stk: 2, cg: 'cg-plan', cell: (r) => `<span class="oh-ell t" title="${esc(r['Tiêu đề'])}">${esc(r['Tiêu đề'])}</span>` };
+    const reqPic = { k: 'requester', label: 'PIC Order', w: 90, cg: 'cg-plan', cell: (r) => picBadge(r['Người order']) };
+    const fmtCol = { k: 'type', label: 'Format', w: 86, cg: 'cg-coord', cell: (r) => fmtBadge(r['Loại nội dung']) };
     const txt = (k, label, col, w, cg, hide) => ({ k, label, w, cg, hide, cell: (r) => `<span class="oh-ell oh-mut" title="${esc(r[col])}">${esc(r[col] || '—')}</span>` });
     const person = (k, label, col, w, cg, hide) => ({ k, label, w, cg, hide, cell: (r) => (r[col] ? `<span class="oh-ell" title="${esc(r[col])}">${esc(r[col])}</span>` : '<span class="oh-none">—</span>') });
     const designBrief = {
       k: 'brief',
       label: 'Text nội dung / Brief',
-      w: 235,
+      w: 225,
       cg: 'cg-prod',
-      cell: (r) => briefTextCell(r['Text nội dung'] || r['Text title'] || '', r.Reference || r['Ref hình ảnh'] || ''),
+      cell: (r) => briefTextCell(r['Text nội dung'] || r['Text title'] || '', ''),
     };
     const mediaBrief = {
       k: 'brief',
       label: 'Text nội dung / Kịch bản',
-      w: 245,
+      w: 235,
       cg: 'cg-prod',
       cell: (r) => briefTextCell(r['Text nội dung'] || '', r['KB order (Gửi link)'] || ''),
     };
-    const deadline = { k: 'deadline', label: 'Hạn M&D', w: 142, cg: 'cg-md', cell: (r, d) => `<span class="oh-badge ${d.state}">${esc(d.label)}</span>` };
-    const assign = { k: 'assignee', label: 'Người làm', w: 152, cg: 'cg-md', cell: (r) => `<select class="oh-assign" data-act="qassign" data-id="${esc(r._id)}">${memberOptions(r[ac], true, '⚠ Chưa phân công')}</select>` };
-    const status = { k: 'status', label: 'Trạng thái', w: 124, cg: 'cg-md', cell: (r) => `<select class="oh-st s${stIdx(r._status)}" data-act="qstatus" data-id="${esc(r._id)}">${STATUSES.map((s) => `<option ${s === r._status ? 'selected' : ''}>${s}</option>`).join('')}</select>` };
-    const accept = { k: 'accept', label: 'Link Final', w: 98, cg: 'cg-md', cell: (r) => (/^https?:/.test(r['Link nghiệm thu'] || '') ? `<a class="oh-alink" href="${esc(r['Link nghiệm thu'])}" target="_blank" rel="noopener">✅ Final ↗</a>` : '<span class="oh-mut">—</span>') };
+    const refCol = {
+      k: 'ref',
+      label: 'Ảnh / Link Ref',
+      w: 175,
+      cg: 'cg-prod',
+      cell: (r) => refCellHtml(r.Reference || r['KB order (Gửi link)'] || '', r['Ref hình ảnh'] || ''),
+    };
+    const deadline = { k: 'deadline', label: 'Hạn M&D', w: 140, cg: 'cg-md', cell: (r, d) => `<span class="oh-badge ${d.state}">${esc(d.label)}</span>` };
+    const assign = { k: 'assignee', label: 'Người làm', w: 150, cg: 'cg-md', cell: (r) => `<select class="oh-assign" data-act="qassign" data-id="${esc(r._id)}">${memberOptions(r[ac], true, '⚠ Chưa phân công')}</select>` };
+    const status = { k: 'status', label: 'Trạng thái', w: 122, cg: 'cg-md', cell: (r) => `<select class="oh-st s${stIdx(r._status)}" data-act="qstatus" data-id="${esc(r._id)}">${STATUSES.map((s) => `<option ${s === r._status ? 'selected' : ''}>${s}</option>`).join('')}</select>` };
+    const accept = { k: 'accept', label: 'Link Final', w: 96, cg: 'cg-md', cell: (r) => (/^https?:/.test(r['Link nghiệm thu'] || '') ? `<a class="oh-alink" href="${esc(r['Link nghiệm thu'])}" target="_blank" rel="noopener">✅ Final ↗</a>` : '<span class="oh-mut">—</span>') };
     if (S.table === 'design') {
       return [
         id, title, reqPic,
-        fmtCol, txt('platform', 'Nền tảng', 'Nền tảng', 88, 'cg-coord'), txt('source', 'Mã Content', 'Task nguồn', 98, 'cg-coord'), txt('size', 'Kích thước', 'Kích thước', 92, 'cg-coord', true),
-        designBrief,
+        fmtCol, txt('platform', 'Nền tảng', 'Nền tảng', 86, 'cg-coord'), txt('source', 'Mã Content', 'Task nguồn', 96, 'cg-coord'), txt('size', 'Kích thước', 'Kích thước', 92, 'cg-coord', true),
+        designBrief, refCol,
         assign, deadline, status, accept,
       ];
     }
     if (S.table === 'media') {
       return [
         id, title, reqPic,
-        fmtCol, txt('source', 'Mã Content', 'Task nguồn', 98, 'cg-coord'),
-        mediaBrief, person('shooter', 'Người quay', 'Người quay', 150, 'cg-prod', true), txt('shootst', 'Trạng thái quay', 'Trạng thái quay', 115, 'cg-prod', true),
+        fmtCol, txt('source', 'Mã Content', 'Task nguồn', 96, 'cg-coord'),
+        mediaBrief, refCol, person('shooter', 'Người quay', 'Người quay', 150, 'cg-prod', true), txt('shootst', 'Trạng thái quay', 'Trạng thái quay', 115, 'cg-prod', true),
         assign, deadline, status, accept,
       ];
     }
@@ -376,6 +465,115 @@
     return rows;
   }
 
+  function openLightbox(imgSrc, origHref) {
+    let lb = $('#ohLightbox');
+    if (!lb) return;
+    lb.innerHTML = `<img src="${esc(imgSrc)}" alt="Ảnh Ref" />
+      <div class="oh-lightbox-bar">
+        ${origHref ? `<a class="oh-btn small primary" href="${esc(origHref)}" target="_blank" rel="noopener">↗ Mở ảnh / link gốc</a>` : ''}
+        <button class="oh-btn small" data-lb="close">✕ Đóng (Esc)</button>
+      </div>`;
+    lb.classList.add('on');
+  }
+
+  function closeLightbox() {
+    $('#ohLightbox')?.classList.remove('on');
+  }
+
+  async function compressAndUploadImageFile(file) {
+    if (!file || !file.type.startsWith('image/')) throw new Error('Chỉ hỗ trợ tệp hình ảnh (PNG, JPG, WebP, GIF).');
+    const dataUrl = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Không đọc được tệp ảnh.'));
+      reader.onload = () => {
+        const rawUrl = String(reader.result || '');
+        if (file.type === 'image/gif' && rawUrl.length < 1800000) return resolve(rawUrl);
+        const img = new Image();
+        img.onerror = () => resolve(rawUrl);
+        img.onload = () => {
+          const maxDim = 1280;
+          let { width: w, height: h } = img;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          let out = canvas.toDataURL('image/webp', 0.84);
+          if (!out.startsWith('data:image/webp')) out = canvas.toDataURL('image/jpeg', 0.84);
+          resolve(out);
+        };
+        img.src = rawUrl;
+      };
+      reader.readAsDataURL(file);
+    });
+    return api('/api/orders/ref-img', { dataUrl, name: file.name || 'pasted-ref.webp' });
+  }
+
+  function renderRefImgItemsHtml(rawVal) {
+    const tokens = splitRefTokens(rawVal);
+    if (!tokens.length) return '<div class="oh-mut" style="font-size:.73em">Chưa có ảnh Ref — bấm Ctrl+V để dán ảnh chụp màn hình hoặc bấm “📁 Chọn ảnh”</div>';
+    return tokens
+      .map((tok, idx) => {
+        const info = classifyRefToken(tok);
+        if (info && (info.kind === 'img' || info.kind === 'drive-img')) {
+          return `<div class="oh-refitem" title="${esc(tok)}">
+            <img src="${esc(info.src)}" data-zoom="${esc(info.src)}" data-href="${esc(info.href)}" alt="Ref" />
+            <button type="button" data-refrm="${idx}" title="Xóa ảnh này">✕</button>
+          </div>`;
+        }
+        if (info && info.kind === 'link') {
+          return `<div class="oh-refitem" title="${esc(tok)}">
+            <a class="oh-reflinkcard" href="${esc(info.href)}" target="_blank" rel="noopener">${esc(info.label)}<br/>↗ Mở</a>
+            <button type="button" data-refrm="${idx}" title="Xóa link này">✕</button>
+          </div>`;
+        }
+        return `<div class="oh-refitem" title="${esc(tok)}">
+          <span class="oh-reflinkcard" style="color:#64748b">📎<br/>${esc(tok.slice(0, 18))}</span>
+          <button type="button" data-refrm="${idx}" title="Xóa mục này">✕</button>
+        </div>`;
+      })
+      .join('');
+  }
+
+  function updateRefImgFieldValue(zoneEl, nextTokens) {
+    if (!zoneEl) return;
+    const hidden = $('input[data-k]', zoneEl);
+    const grid = $('.oh-refzone-grid', zoneEl);
+    if (!hidden || !grid) return;
+    hidden.value = nextTokens.join(', ');
+    grid.innerHTML = renderRefImgItemsHtml(hidden.value);
+  }
+
+  async function handleRefFilesUpload(zoneEl, fileList) {
+    const files = Array.from(fileList || []).filter((f) => f.type && f.type.startsWith('image/'));
+    if (!files.length || !zoneEl) return;
+    const hidden = $('input[data-k]', zoneEl);
+    const cur = splitRefTokens(hidden?.value || '');
+    toast(`⏳ Đang tải ${files.length} ảnh Ref...`);
+    let added = 0;
+    for (const f of files) {
+      try {
+        const res = await compressAndUploadImageFile(f);
+        if (res?.url) {
+          cur.push(res.url);
+          added++;
+        }
+      } catch (err) {
+        toast(err.message, true);
+      }
+    }
+    if (added) {
+      updateRefImgFieldValue(zoneEl, cur);
+      toast(`✅ Đã đính kèm ${added} ảnh Ref (nhớ bấm Lưu thay đổi)!`);
+    }
+  }
+
   // ───────── mount / unmount (nhúng trong Phòng Marketing) ─────────
   function ensureGlobals() {
     if (S.globals) return;
@@ -386,17 +584,50 @@
     drawer.className = 'oh-drawer'; drawer.id = 'ohDrawer';
     const modal = document.createElement('div');
     modal.className = 'oh-modal'; modal.id = 'ohModal';
-    document.body.append(scrim, drawer, modal);
+    const lightbox = document.createElement('div');
+    lightbox.className = 'oh-lightbox'; lightbox.id = 'ohLightbox';
+    document.body.append(scrim, drawer, modal, lightbox);
     scrim.addEventListener('click', () => { closeDrawer(); closeModal(); });
+    lightbox.addEventListener('click', (e) => {
+      if (e.target === lightbox || e.target.closest('[data-lb="close"]')) closeLightbox();
+    });
     drawer.addEventListener('click', onDrawerClick);
+    drawer.addEventListener('paste', (e) => {
+      if (!S.drawer) return;
+      const items = Array.from(e.clipboardData?.items || []);
+      const imgFiles = items.filter((it) => it.type && it.type.startsWith('image/')).map((it) => it.getAsFile()).filter(Boolean);
+      if (!imgFiles.length) return;
+      const zone = $('.oh-refzone', drawer);
+      if (!zone) return;
+      e.preventDefault();
+      handleRefFilesUpload(zone, imgFiles);
+    });
+    drawer.addEventListener('dragover', (e) => {
+      const zone = e.target.closest?.('.oh-refzone');
+      if (zone) { e.preventDefault(); zone.classList.add('drag'); }
+    });
+    drawer.addEventListener('dragleave', (e) => e.target.closest?.('.oh-refzone')?.classList.remove('drag'));
+    drawer.addEventListener('drop', (e) => {
+      const zone = e.target.closest?.('.oh-refzone');
+      if (!zone) return;
+      e.preventDefault();
+      zone.classList.remove('drag');
+      if (e.dataTransfer?.files?.length) handleRefFilesUpload(zone, e.dataTransfer.files);
+    });
     drawer.addEventListener('change', (e) => {
       const tg = e.target.closest?.('input[data-tk]');
       if (tg) tg.closest('.oh-group').classList.toggle('off', !tg.checked);
+      if (e.target.matches?.('input[data-reffile]')) {
+        const zone = e.target.closest('.oh-refzone');
+        handleRefFilesUpload(zone, e.target.files);
+        e.target.value = '';
+      }
     });
     modal.addEventListener('click', onModalClick);
     document.addEventListener('keydown', (e) => {
       if (e.key !== 'Escape' || !alive()) return;
-      if ($('#ohModal').classList.contains('on')) closeModal();
+      if ($('#ohLightbox')?.classList.contains('on')) closeLightbox();
+      else if ($('#ohModal').classList.contains('on')) closeModal();
       else if (S.drawer) closeDrawer();
     });
   }
@@ -590,16 +821,16 @@
       return;
     }
 
-    main.innerHTML = `<div class="oh-tablewrap"><table class="oh-table" style="width:1280px;--oh-idw:96px">
+    main.innerHTML = `<div class="oh-tablewrap"><table class="oh-table" style="width:1440px;--oh-idw:96px">
       <colgroup>
-        <col style="width:96px"><col style="width:205px"><col style="width:86px"><col style="width:125px"><col style="width:82px"><col style="width:230px"><col style="width:146px"><col style="width:126px"><col style="width:90px"><col style="width:118px">
+        <col style="width:96px"><col style="width:200px"><col style="width:84px"><col style="width:122px"><col style="width:80px"><col style="width:220px"><col style="width:165px"><col style="width:146px"><col style="width:122px"><col style="width:88px"><col style="width:117px">
       </colgroup>
       <thead>
         <tr class="oh-grp-row">
           <th colspan="2" class="cg-plan stk stk-1">PLAN — Theo dõi</th>
           <th colspan="1" class="cg-plan">PIC</th>
           <th colspan="2" class="cg-coord">PLAN — Kế hoạch &amp; phối hợp</th>
-          <th colspan="1" class="cg-prod">DO — Sản xuất (Text / Kịch bản)</th>
+          <th colspan="2" class="cg-prod">DO — Sản xuất (Text · Ảnh/Link Ref)</th>
           <th colspan="4" class="cg-md">DO — Bàn giao M&amp;D (Q–W)</th>
         </tr>
         <tr class="oh-col-row">
@@ -609,6 +840,7 @@
           <th class="cg-coord"><span class="oh-thl">Kênh · Ngày air</span></th>
           <th class="cg-coord"><span class="oh-thl">Format</span></th>
           <th class="cg-prod"><span class="oh-thl">Text nội dung / Link Brief</span></th>
+          <th class="cg-prod"><span class="oh-thl">Ảnh / Link Ref</span></th>
           <th class="cg-md"><span class="oh-thl">Ticket M&amp;D (Luna)</span></th>
           <th class="cg-md"><span class="oh-thl">Người làm (M&amp;D)</span></th>
           <th class="cg-md"><span class="oh-thl">Deadline M&amp;D</span></th>
@@ -627,6 +859,7 @@
           <td><span class="oh-ell oh-mut" title="${esc(`${it.channel} · Air ${it.airDate}`)}">${esc(it.channel)} · ${esc(it.airDate)}</span></td>
           <td>${fmtBadge(it.format)}</td>
           <td>${briefTextCell(it.textContent || '', it.briefUrl || '')}</td>
+          <td>${refCellHtml(it.refLink || it.briefUrl || '', it.refImages || '')}</td>
           <td><span class="oh-link s${stIdx(it.lunaStatus)}" data-act="golink" data-t="${it.team}" data-id="${esc(it.orderId)}">${ICON[it.team]} ${esc(it.orderId)} · ${esc(it.lunaStatus)}</span></td>
           <td>${it.assignee ? `<span class="oh-ell">${esc(it.assignee)}</span>` : '<span class="oh-none">Chưa phân công</span>'}</td>
           <td><span class="oh-ell">${esc(it.deadline || '—')}</span></td>
@@ -658,6 +891,7 @@
           <div class="oh-card" draggable="true" data-act="open" data-id="${esc(r._id)}">
             <div class="oh-id">${esc(r._id)}${r['Task nguồn'] ? ` · <span class="oh-mut">${esc(r['Task nguồn'])}</span>` : ''}</div>
             <div class="oh-title">${esc(r['Tiêu đề'])}</div>
+            ${r.Reference || r['Ref hình ảnh'] ? `<div style="margin-top:6px">${refCellHtml(r.Reference || '', r['Ref hình ảnh'] || '')}</div>` : ''}
             <div class="oh-card-f"><span class="oh-badge ${d.state}">${esc(d.label)}</span>
               <span class="oh-avatar ${r[ac] ? '' : 'none'}" title="${esc(r[ac] || 'Chưa phân công')}">${r[ac] ? esc(initials(r[ac])) : '!'}</span></div>
           </div>`).join('')}
@@ -789,6 +1023,8 @@
 
   function onRootClick(e) {
     if (S.colMenu && !e.target.closest('.oh-colmenu') && !e.target.closest('[data-act="colmenu"]')) { S.colMenu = false; renderBar(visibleRows().length); }
+    const zoomImg = e.target.closest('[data-zoom]');
+    if (zoomImg) { e.stopPropagation(); openLightbox(zoomImg.dataset.zoom, zoomImg.dataset.href); return; }
     if (e.target.closest('a')) return;
     const el = e.target.closest('[data-act]');
     if (!el) return;
@@ -900,6 +1136,30 @@
       if (val && !iso) return `<div class="${cls}"><label>${esc(label)}</label><input id="${id}" data-k="${esc(fd.k)}" value="${esc(val)}" /></div>`;
       return `<div class="${cls}"><label>${esc(label)}</label><input type="date" id="${id}" data-k="${esc(fd.k)}" data-date="1" value="${iso}" /></div>`;
     }
+    if (fd.t === 'reflink') {
+      const pills = splitRefTokens(val)
+        .map((tok) => classifyRefToken(tok))
+        .filter((x) => x && (x.kind === 'link' || x.kind === 'drive-img' || x.kind === 'img'))
+        .map((x) => `<a class="oh-refpill ${x.cls || ''}" href="${esc(x.href)}" target="_blank" rel="noopener">${esc(x.label)} ↗</a>`)
+        .join(' ');
+      return `<div class="${cls}"><label>${esc(label)}</label><input id="${id}" data-k="${esc(fd.k)}" value="${esc(val)}" placeholder="Dán 1 hoặc nhiều link mẫu (cách nhau bằng dấu phẩy): Pinterest, Canva, Drive, TikTok..." />${pills ? `<div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:3px">${pills}</div>` : ''}</div>`;
+    }
+    if (fd.t === 'refimg') {
+      return `<div class="${cls}"><label>${esc(label)}</label>
+        <div class="oh-refzone">
+          <input type="hidden" id="${id}" data-k="${esc(fd.k)}" value="${esc(val)}" />
+          <div class="oh-refzone-top">
+            <span class="oh-refzone-hint">📋 Bấm <b>Ctrl + V</b> để dán ảnh chụp màn hình hoặc kéo thả ảnh vào đây</span>
+            <label class="oh-btn small" style="cursor:pointer;margin:0">📁 Chọn ảnh<input type="file" accept="image/*" multiple data-reffile="1" style="display:none" /></label>
+          </div>
+          <div class="oh-refzone-url">
+            <input type="text" data-refurl-in="1" placeholder="Hoặc dán link ảnh / Drive / ChatGPT rồi bấm ＋ Thêm..." style="flex:1" />
+            <button type="button" class="oh-btn small" data-d="addrefurl">＋ Thêm link</button>
+          </div>
+          <div class="oh-refzone-grid">${renderRefImgItemsHtml(val)}</div>
+        </div>
+      </div>`;
+    }
     if (fd.t === 'area') return `<div class="${cls}"><label>${esc(label)}</label><textarea id="${id}" data-k="${esc(fd.k)}">${esc(val)}</textarea></div>`;
     return `<div class="${cls}"><label>${esc(label)}</label><input id="${id}" data-k="${esc(fd.k)}" value="${esc(val)}" placeholder="${esc(fd.ph || '')}" /></div>`;
   }
@@ -965,6 +1225,18 @@
 
   function collect() {
     const dr = $('#ohDrawer');
+    // Tự động gộp link ảnh đang gõ dở trong ô "Thêm link" nếu người dùng bấm Lưu ngay mà chưa bấm "＋ Thêm link"
+    $$('.oh-refzone', dr).forEach((zone) => {
+      const urlIn = $('input[data-refurl-in]', zone);
+      const hidden = $('input[data-k]', zone);
+      const typed = (urlIn?.value || '').trim();
+      if (typed && hidden) {
+        const cur = splitRefTokens(hidden.value);
+        for (const tok of splitRefTokens(typed)) if (!cur.includes(tok)) cur.push(tok);
+        updateRefImgFieldValue(zone, cur);
+        urlIn.value = '';
+      }
+    });
     const orig = S.drawer.row;
     const create = S.drawer.mode === 'create';
     const out = {};
@@ -1006,12 +1278,40 @@
   }
 
   async function onDrawerClick(e) {
+    const zoomImg = e.target.closest('[data-zoom]');
+    if (zoomImg) { e.stopPropagation(); openLightbox(zoomImg.dataset.zoom, zoomImg.dataset.href); return; }
+    const rmBtn = e.target.closest('[data-refrm]');
+    if (rmBtn) {
+      e.stopPropagation();
+      const zone = rmBtn.closest('.oh-refzone');
+      const hidden = zone && $('input[data-k]', zone);
+      if (hidden) {
+        const cur = splitRefTokens(hidden.value);
+        cur.splice(Number(rmBtn.dataset.refrm), 1);
+        updateRefImgFieldValue(zone, cur);
+      }
+      return;
+    }
     const el = e.target.closest('[data-d]');
     if (!el || !S.drawer) return;
     const a = el.dataset.d;
     const d = S.drawer;
     if (a === 'close') return closeDrawer();
     if (a === 'golink') return goOrder(el.dataset.t, el.dataset.id);
+    if (a === 'addrefurl') {
+      const zone = el.closest('.oh-refzone');
+      const urlIn = zone && $('input[data-refurl-in]', zone);
+      const hidden = zone && $('input[data-k]', zone);
+      const typed = (urlIn?.value || '').trim();
+      if (!typed) return toast('Dán link ảnh hoặc link mẫu vào ô trước nhé.', true);
+      const cur = splitRefTokens(hidden?.value || '');
+      for (const tok of splitRefTokens(typed)) {
+        if (!cur.includes(tok)) cur.push(tok);
+      }
+      updateRefImgFieldValue(zone, cur);
+      urlIn.value = '';
+      return;
+    }
 
     if (a === 'save') {
       const fields = collect();
