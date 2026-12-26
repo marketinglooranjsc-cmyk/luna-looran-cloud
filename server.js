@@ -31,6 +31,7 @@ import {
   clearCookieHeader,
   ensureUsersDb,
   isAdminName,
+  isOwnerAdmin,
   listAccounts,
   makeSessionToken,
   readSession,
@@ -38,6 +39,7 @@ import {
   roleOf,
   sessionCookieHeader,
   setUserAccount,
+  setUserRole,
   verifyLogin,
 } from './lib/auth.js';
 import { buildLarkOAuthAuthorizeUrl, exchangeLarkOAuthCode, importUploadedLarkCsv, syncLarkDataNow } from './lib/lark_sync.js';
@@ -250,29 +252,52 @@ const server = http.createServer(async (req, res) => {
     if (pathname === '/api/staff/tiktok' && req.method === 'GET') {
       return sendJson(res, 200, { ok: true, dashboard: sanitizeTikTokForStaff(getTikTokDashboardData()) });
     }
-    if (pathname.startsWith('/api/auth/') && ['/api/auth/accounts', '/api/auth/set-pin', '/api/auth/remove-pin'].includes(pathname)) {
-      if (session.role !== 'admin') return sendJson(res, 403, { ok: false, error: 'Chỉ Minh - Content Leader và Lê Hiếu - Thiết Kế được quản lý tài khoản.' });
+    if (pathname.startsWith('/api/auth/') && ['/api/auth/accounts', '/api/auth/set-pin', '/api/auth/set-role', '/api/auth/remove-pin'].includes(pathname)) {
+      if (session.role !== 'admin') return sendJson(res, 403, { ok: false, error: 'Chỉ tài khoản Admin mới được quản lý tài khoản.' });
       if (pathname === '/api/auth/accounts' && req.method === 'GET') {
         return sendJson(res, 200, { ok: true, accounts: listAccounts(getHubMeta().members) });
       }
       if (pathname === '/api/auth/set-pin' && req.method === 'POST') {
         const body = await readJsonBody(req);
         try {
-          const out = setUserAccount(body.name, { username: body.username, pin: body.pin });
+          if (body.role === 'staff' && String(body.name || '').trim().toLowerCase() === String(session.name || '').trim().toLowerCase()) {
+            return sendJson(res, 400, { ok: false, error: 'Không thể tự hạ quyền Admin của chính mình.' });
+          }
+          const out = setUserAccount(body.name, { username: body.username, pin: body.pin, role: body.role });
           scheduleCloudStateBackup('auth:set-pin');
-          return sendJson(res, 200, { ok: true, name: body.name, ...out });
+          return sendJson(res, 200, { ok: true, ...out });
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err.message });
+        }
+      }
+      if (pathname === '/api/auth/set-role' && req.method === 'POST') {
+        const body = await readJsonBody(req);
+        try {
+          if (body.role === 'staff' && String(body.name || '').trim().toLowerCase() === String(session.name || '').trim().toLowerCase()) {
+            return sendJson(res, 400, { ok: false, error: 'Không thể tự hạ quyền Admin của chính mình.' });
+          }
+          const out = setUserRole(body.name, body.role);
+          scheduleCloudStateBackup('auth:set-role');
+          return sendJson(res, 200, { ok: true, ...out });
         } catch (err) {
           return sendJson(res, 400, { ok: false, error: err.message });
         }
       }
       if (pathname === '/api/auth/remove-pin' && req.method === 'POST') {
         const body = await readJsonBody(req);
-        if (isAdminName(body.name) && String(body.name).trim() === session.name) {
+        if (String(body.name || '').trim().toLowerCase() === String(session.name || '').trim().toLowerCase()) {
           return sendJson(res, 400, { ok: false, error: 'Không thể tự thu hồi tài khoản của chính mình.' });
         }
-        const removed = removeUser(body.name);
-        scheduleCloudStateBackup('auth:remove-pin');
-        return sendJson(res, 200, { ok: true, removed });
+        if (isOwnerAdmin(body.name)) {
+          return sendJson(res, 400, { ok: false, error: 'Không thể thu hồi tài khoản Chủ sở hữu của anh Hiếu.' });
+        }
+        try {
+          const removed = removeUser(body.name);
+          scheduleCloudStateBackup('auth:remove-pin');
+          return sendJson(res, 200, { ok: true, removed });
+        } catch (err) {
+          return sendJson(res, 400, { ok: false, error: err.message });
+        }
       }
     }
     if (pathname === '/api/health' && req.method === 'GET') {
@@ -281,14 +306,22 @@ const server = http.createServer(async (req, res) => {
 
     if (pathname === '/api/remote' && req.method === 'GET') {
       const state = getTunnelState(PORT, '');
+      const savedFixed = String(getSettings().fixedPublicUrl || '').trim();
+      const proto = String(req.headers['x-forwarded-proto'] || '').includes('https') ? 'https' : 'http';
+      const reqOrigin = req.headers.host ? `${proto}://${req.headers.host}` : '';
+      const cloudUrl = process.env.LUNA_CLOUD === '1' ? (reqOrigin || savedFixed) : '';
+      const bestPublicUrl = cloudUrl || savedFixed || state.publicUrl;
       return sendJson(res, 200, {
         ok: true,
         isRemoteClient: isRemote,
+        isCloud: process.env.LUNA_CLOUD === '1',
         ...state,
+        status: bestPublicUrl ? 'online' : state.status,
+        publicUrl: bestPublicUrl,
         remotePin: '',
-        magicUrl: state.publicUrl,
+        magicUrl: bestPublicUrl,
         namedTunnel: Boolean(getSettings().cloudflareTunnelToken) && !isRemote,
-        fixedPublicUrl: isRemote ? '' : String(getSettings().fixedPublicUrl || ''),
+        fixedPublicUrl: isRemote ? cloudUrl : savedFixed,
       });
     }
 

@@ -1123,11 +1123,14 @@
       </div>`;
     const accountsBox = `
       <div class="oh-box" style="background:#f8fafc;border-color:#e2e8f0">
-        <strong>👥 Tài khoản truy cập từ xa</strong>
-        <p style="margin:5px 0 8px">Mỗi người có <b>tài khoản + PIN riêng</b> (không có danh sách chọn tên ở trang đăng nhập). <b>Admin</b> (Minh - Content Leader, Lê Hiếu - Thiết Kế): dùng toàn bộ Luna. <b>Nhân viên</b>: chỉ vào Order nội bộ + xem kênh TikTok. Đổi PIN sẽ đăng xuất các máy cũ của người đó.</p>
+        <strong>👥 Tài khoản truy cập &amp; Phân quyền Admin</strong>
+        <p style="margin:5px 0 8px">Mỗi người có <b>tài khoản + PIN riêng</b>. <b>👑 Admin</b>: toàn quyền sử dụng Luna giống anh Hiếu (mọi phòng ban, báo cáo, cấp tài khoản). <b>👤 Nhân viên</b>: chỉ vào Order nội bộ + xem kênh TikTok. Đổi PIN sẽ đăng xuất các máy cũ của người đó.</p>
         ${pinBox}
-        <div class="oh-log" style="max-height:240px;overflow:auto">${accounts.map((a) => `<div class="oh-linkrow"><span class="t"><b>${esc(a.name)}</b>${a.username ? ` &nbsp;<code>${esc(a.username)}</code>` : ''}</span><span class="oh-mut">${a.role === 'admin' ? 'Admin' : 'Nhân viên'} · ${a.hasPin ? 'đã có tài khoản' : 'chưa có'}</span><button class="oh-btn small" data-m="setpin" data-n="${esc(a.name)}" data-u="${esc(a.username)}" data-s="${esc(a.suggest)}">${a.hasPin ? 'Đổi PIN' : 'Cấp tài khoản'}</button>${a.hasPin && a.role !== 'admin' ? `<button class="oh-btn small danger" data-m="rmpin" data-n="${esc(a.name)}">Thu hồi</button>` : ''}</div>`).join('') || '<div>Chưa có tài khoản.</div>'}</div>
-        <div style="margin-top:8px"><button class="oh-btn small" data-m="newacct">＋ Tài khoản cho người mới</button></div>
+        <div style="display:flex;gap:7px;flex-wrap:wrap;margin-bottom:9px">
+          <button class="oh-btn small primary" data-m="newadmin">👑 ＋ Cấp tài khoản Admin mới</button>
+          <button class="oh-btn small" data-m="newacct">👤 ＋ Tài khoản Nhân viên mới</button>
+        </div>
+        <div class="oh-log" style="max-height:260px;overflow:auto">${accounts.map((a) => `<div class="oh-linkrow"><span class="t"><b>${a.role === 'admin' ? '👑 ' : ''}${esc(a.name)}</b>${a.username ? ` &nbsp;<code>${esc(a.username)}</code>` : ''}</span><span class="oh-mut">${a.role === 'admin' ? '<b style="color:#c2410c">Admin</b>' : 'Nhân viên'} · ${a.hasPin ? 'đã kích hoạt' : 'chưa cấp PIN'}</span>${!a.isOwner ? `<button class="oh-btn small" data-m="togglerole" data-n="${esc(a.name)}" data-r="${a.role === 'admin' ? 'staff' : 'admin'}">${a.role === 'admin' ? '⬇ Hạ Nhân viên' : '👑 Lên Admin'}</button>` : ''}<button class="oh-btn small" data-m="setpin" data-n="${esc(a.name)}" data-u="${esc(a.username)}" data-s="${esc(a.suggest)}" data-r="${esc(a.role)}">${a.hasPin ? 'Đổi PIN' : 'Cấp PIN'}</button>${a.hasPin && !a.isOwner ? `<button class="oh-btn small danger" data-m="rmpin" data-n="${esc(a.name)}">Thu hồi</button>` : ''}</div>`).join('') || '<div>Chưa có tài khoản.</div>'}</div>
       </div>`;
     m.innerHTML = `
       <button class="oh-btn small" data-m="close" style="position:absolute;top:14px;right:14px">✕</button>
@@ -1164,11 +1167,18 @@
     const el = e.target.closest('[data-m]');
     if (!el) return;
     if (el.dataset.m === 'close') return closeModal();
-    if (el.dataset.m === 'setpin' || el.dataset.m === 'newacct') {
+    if (el.dataset.m === 'setpin' || el.dataset.m === 'newacct' || el.dataset.m === 'newadmin') {
+      const isNewAdmin = el.dataset.m === 'newadmin';
+      const targetRole = isNewAdmin ? 'admin' : el.dataset.m === 'newacct' ? 'staff' : (el.dataset.r || '');
       let name = el.dataset.n;
       let username = el.dataset.u || '';
-      if (el.dataset.m === 'newacct') {
-        name = prompt('Họ tên + chức danh người mới (VD: Nguyễn Văn A - Content Creator):', '');
+      if (el.dataset.m === 'newacct' || isNewAdmin) {
+        name = prompt(
+          isNewAdmin
+            ? '👑 Họ tên + chức danh người được cấp quyền ADMIN (toàn quyền Luna như anh Hiếu):'
+            : 'Họ tên + chức danh nhân viên mới (VD: Nguyễn Văn A - Content Creator):',
+          ''
+        );
         if (!name || !name.trim()) return;
         name = name.trim();
       }
@@ -1180,8 +1190,22 @@
       const pin = prompt(`PIN cho tài khoản "${username || 'tự đặt'}" (4–10 chữ số).\nĐể trống = Luna tạo ngẫu nhiên 6 số:`, '');
       if (pin === null) return;
       try {
-        const j = await api('/api/auth/set-pin', { name, username, pin: pin.trim() });
-        S.lastPin = { name, username: j.username, pin: j.pin };
+        const j = await api('/api/auth/set-pin', { name, username, pin: pin.trim(), role: targetRole || undefined });
+        S.lastPin = { name: j.name || name, username: j.username, pin: j.pin, role: j.role };
+        toast(j.role === 'admin' ? `👑 Đã cấp tài khoản Admin cho ${j.name || name}` : `✅ Đã cấp tài khoản cho ${j.name || name}`);
+        openSettings();
+      } catch (err) { toast(err.message, true); }
+      return;
+    }
+    if (el.dataset.m === 'togglerole') {
+      const nextRole = el.dataset.r === 'admin' ? 'admin' : 'staff';
+      const msg = nextRole === 'admin'
+        ? `Nâng "${el.dataset.n}" lên quyền ADMIN (dùng toàn bộ Luna như anh Hiếu)?`
+        : `Chuyển "${el.dataset.n}" về quyền NHÂN VIÊN (chỉ vào Order nội bộ & xem kênh TikTok)?`;
+      if (!confirm(msg)) return;
+      try {
+        await api('/api/auth/set-role', { name: el.dataset.n, role: nextRole });
+        toast(nextRole === 'admin' ? `👑 Đã nâng ${el.dataset.n} lên Admin!` : `Đã chuyển ${el.dataset.n} về Nhân viên.`);
         openSettings();
       } catch (err) { toast(err.message, true); }
       return;

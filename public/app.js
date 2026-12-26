@@ -3003,11 +3003,106 @@ async function loadRemoteTunnelInfo() {
       if (h) h.textContent = data.namedTunnel ? (data.status === 'online' ? '🟢 Link cố định đang hoạt động' : `⏳ ${data.error || 'Đang kết nối...'}`) : '';
     }
 
-    if (els.remoteLanInfo && Array.isArray(data.lanUrls) && data.lanUrls.length) {
+    if (els.remoteLanInfo && Array.isArray(data.lanUrls) && data.lanUrls.length && !data.isCloud) {
       els.remoteLanInfo.textContent = `Mạng nội bộ LAN: ${data.lanUrls.join(' · ')} (dùng link HTTPS ở trên để bật được Mic)`;
     }
+    loadRemoteAccountsList();
   } catch {
     // ignore
+  }
+}
+
+async function loadRemoteAccountsList() {
+  const listEl = document.getElementById('remoteAccountsList');
+  const secEl = document.getElementById('remoteAccountsSection');
+  if (!listEl || !secEl) return;
+  try {
+    const res = await fetch('/api/auth/accounts');
+    const data = await res.json();
+    if (!res.ok || !data.ok) {
+      secEl.style.display = 'none';
+      return;
+    }
+    secEl.style.display = '';
+    const accounts = data.accounts || [];
+    if (!accounts.length) {
+      listEl.innerHTML = '<div style="color:var(--text-secondary);">Chưa có tài khoản nào.</div>';
+      return;
+    }
+    listEl.innerHTML = accounts
+      .map((a) => {
+        const isAdm = a.role === 'admin';
+        const roleBadge = isAdm
+          ? '<span style="padding:2px 7px;border-radius:999px;background:#fff7ed;color:#c2410c;border:1px solid #fdba74;font-weight:700;font-size:0.7rem;">👑 Admin</span>'
+          : '<span style="padding:2px 7px;border-radius:999px;background:#f1f5f9;color:#475569;font-weight:600;font-size:0.7rem;">Nhân viên</span>';
+        const statusTxt = a.hasPin
+          ? `<code style="background:#f1f5f9;padding:2px 6px;border-radius:6px;font-weight:700;color:#0f172a;">${escapeHtml(a.username)}</code>`
+          : '<span style="color:#94a3b8;font-size:0.73rem;">chưa cấp PIN</span>';
+        const roleBtn = !a.isOwner
+          ? `<button type="button" class="chip-btn" style="padding:4px 8px;font-size:0.71rem;" data-racct="role" data-n="${escapeHtml(a.name)}" data-r="${isAdm ? 'staff' : 'admin'}">${isAdm ? '⬇ Hạ NV' : '👑 Lên Admin'}</button>`
+          : '';
+        const pinBtn = `<button type="button" class="chip-btn" style="padding:4px 9px;font-size:0.71rem;" data-racct="pin" data-n="${escapeHtml(a.name)}" data-u="${escapeHtml(a.username || '')}" data-s="${escapeHtml(a.suggest || '')}" data-r="${escapeHtml(a.role)}">${a.hasPin ? 'Đổi PIN' : 'Cấp PIN'}</button>`;
+        const rmBtn = a.hasPin && !a.isOwner
+          ? `<button type="button" class="chip-btn" style="padding:4px 8px;font-size:0.71rem;color:#be123c;" data-racct="rm" data-n="${escapeHtml(a.name)}">Thu hồi</button>`
+          : '';
+        return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:11px;background:#f8fafc;border:1px solid #e2e8f0;flex-wrap:wrap;">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:160px;flex:1;">
+            <strong style="color:#1e293b;">${escapeHtml(a.name)}</strong>
+            ${roleBadge}
+            ${statusTxt}
+          </div>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;">${roleBtn}${pinBtn}${rmBtn}</div>
+        </div>`;
+      })
+      .join('');
+  } catch {
+    // ignore
+  }
+}
+
+async function promptCreateOrUpdateRemoteAccount({ name = '', username = '', suggest = '', role = 'staff', isNew = false } = {}) {
+  let finalName = name;
+  if (isNew) {
+    finalName = window.prompt(
+      role === 'admin'
+        ? '👑 Nhập Họ tên + Chức danh của ADMIN mới (toàn quyền Luna giống anh Hiếu):'
+        : '👤 Nhập Họ tên + Chức danh của Nhân viên mới (chỉ vào Order nội bộ + View TikTok):',
+      ''
+    );
+    if (!finalName || !finalName.trim()) return;
+    finalName = finalName.trim();
+  }
+  let finalUser = username;
+  if (!finalUser) {
+    finalUser = window.prompt(
+      `Tên tài khoản đăng nhập cho "${finalName}" (chữ không dấu, số, dấu chấm; 3–30 ký tự):`,
+      suggest || ''
+    );
+    if (finalUser === null) return;
+    finalUser = finalUser.trim();
+  }
+  const pin = window.prompt(
+    `Mã PIN cho tài khoản "${finalUser || 'tự đặt'}" (4–10 chữ số).\nĐể trống = Luna tự tạo ngẫu nhiên 6 số:`,
+    ''
+  );
+  if (pin === null) return;
+  try {
+    const res = await fetch('/api/auth/set-pin', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name: finalName, username: finalUser, pin: pin.trim(), role }),
+    });
+    const j = await res.json();
+    if (!res.ok || !j.ok) throw new Error(j.error || 'Không tạo được tài khoản');
+    const banner = document.getElementById('remoteNewPinBanner');
+    if (banner) {
+      banner.style.display = 'block';
+      banner.innerHTML = `${j.role === 'admin' ? '👑 <b>Đã cấp tài khoản ADMIN</b>' : '✅ <b>Đã cấp tài khoản Nhân viên</b>'} cho <b>${escapeHtml(j.name || finalName)}</b><br/>Tài khoản: <code style="font-size:1.05em;font-weight:800">${escapeHtml(j.username)}</code> &nbsp;·&nbsp; Mã PIN: <code style="font-size:1.1em;font-weight:800">${escapeHtml(j.pin)}</code> <span style="color:#047857">(gửi riêng cho họ — Luna không hiển thị lại PIN)</span>`;
+    }
+    showReplyToast(j.role === 'admin' ? `👑 Đã cấp quyền Admin cho ${j.name || finalName}!` : `✅ Đã cấp tài khoản cho ${j.name || finalName}!`);
+    loadRemoteAccountsList();
+  } catch (err) {
+    showReplyToast(`⚠️ ${err.message}`);
   }
 }
 
@@ -3240,6 +3335,63 @@ function bindEvents() {
   });
   els.closeRemoteBtn?.addEventListener('click', closeRemote);
   els.remoteBackdrop?.addEventListener('click', closeRemote);
+  document.getElementById('addAdminAcctBtn')?.addEventListener('click', () => {
+    promptCreateOrUpdateRemoteAccount({ role: 'admin', isNew: true });
+  });
+  document.getElementById('addStaffAcctBtn')?.addEventListener('click', () => {
+    promptCreateOrUpdateRemoteAccount({ role: 'staff', isNew: true });
+  });
+  document.getElementById('remoteAccountsList')?.addEventListener('click', async (ev) => {
+    const btn = ev.target.closest('[data-racct]');
+    if (!btn) return;
+    const act = btn.dataset.racct;
+    const name = btn.dataset.n || '';
+    if (act === 'pin') {
+      promptCreateOrUpdateRemoteAccount({
+        name,
+        username: btn.dataset.u || '',
+        suggest: btn.dataset.s || '',
+        role: btn.dataset.r || 'staff',
+        isNew: false,
+      });
+    } else if (act === 'role') {
+      const nextRole = btn.dataset.r === 'admin' ? 'admin' : 'staff';
+      const ok = window.confirm(
+        nextRole === 'admin'
+          ? `👑 Nâng "${name}" lên quyền ADMIN (toàn quyền sử dụng Luna giống anh Hiếu)?`
+          : `Chuyển "${name}" về quyền NHÂN VIÊN (chỉ vào Order nội bộ & xem kênh TikTok)?`
+      );
+      if (!ok) return;
+      try {
+        const res = await fetch('/api/auth/set-role', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, role: nextRole }),
+        });
+        const j = await res.json();
+        if (!res.ok || !j.ok) throw new Error(j.error || 'Lỗi đổi quyền');
+        showReplyToast(nextRole === 'admin' ? `👑 Đã nâng ${name} lên Admin!` : `Đã chuyển ${name} về Nhân viên.`);
+        loadRemoteAccountsList();
+      } catch (err) {
+        showReplyToast(`⚠️ ${err.message}`);
+      }
+    } else if (act === 'rm') {
+      if (!window.confirm(`Thu hồi tài khoản của "${name}"? Họ sẽ bị đăng xuất ngay.`)) return;
+      try {
+        const res = await fetch('/api/auth/remove-pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name }),
+        });
+        const j = await res.json();
+        if (!res.ok || !j.ok) throw new Error(j.error || 'Lỗi thu hồi');
+        showReplyToast(`Đã thu hồi tài khoản của ${name}`);
+        loadRemoteAccountsList();
+      } catch (err) {
+        showReplyToast(`⚠️ ${err.message}`);
+      }
+    }
+  });
 
   const closeZalo = () => els.zaloModal?.classList.add('hidden');
   els.zaloTopBtn?.addEventListener('click', () => openZaloModal());

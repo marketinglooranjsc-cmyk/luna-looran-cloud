@@ -403,27 +403,47 @@
     <!-- Multi-Device HTTPS Access Modal -->
     <div id="remoteModal" class="modal hidden" role="dialog" aria-modal="true">
       <div class="modal-backdrop" id="remoteBackdrop"></div>
-      <div class="modal-card" style="width:min(540px,calc(100vw - 32px));">
+      <div class="modal-card" style="width:min(640px,calc(100vw - 32px));max-height:88vh;overflow-y:auto;">
         <div class="modal-header">
-          <h3>🌐 Sử dụng Luna trên nhiều máy &amp; Điện thoại</h3>
+          <h3>🌐 Đa thiết bị &amp; Quản lý Tài khoản Admin</h3>
           <button id="closeRemoteBtn" class="icon-btn small" type="button">✕</button>
         </div>
         <div style="display:flex;flex-direction:column;gap:13px;">
           <div style="padding:12px 14px;border-radius:16px;background:var(--orange-soft);border:1px solid rgba(249,115,22,0.3);">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;">
-              <strong style="font-size:0.84rem;color:#c2410c;" id="remoteStatusLabel">🟢 Đang kết nối Cloudflare HTTPS...</strong>
+              <strong style="font-size:0.84rem;color:#c2410c;" id="remoteStatusLabel">🟢 Đang kết nối HTTPS...</strong>
               <button type="button" id="refreshRemoteBtn" class="chip-btn" style="padding:4px 10px;font-size:0.72rem;">🔄 Làm mới</button>
             </div>
             <p style="font-size:0.78rem;color:var(--text-secondary);line-height:1.45;">
-              Mở đường link <strong>HTTPS</strong> bên dưới trên bất kỳ máy tính khác (Windows/Mac) hoặc điện thoại (4G/Wi-Fi) là dùng được ngay cả <strong>Mic thu âm</strong> lẫn <strong>Giọng Luna nhân bản 48kHz</strong>.
+              Gửi đường link <strong>HTTPS cố định</strong> bên dưới kèm <strong>Tài khoản + Mã PIN</strong> cho các bạn mở trên mọi máy tính hoặc điện thoại 24/7.
             </p>
           </div>
 
           <div class="field">
-            <label>⚡ Link HTTPS dùng trên máy khác / Điện thoại (đăng nhập bằng Tên + PIN cá nhân — cấp tại Marketing → Order nội bộ → ⚙)</label>
+            <label>⚡ Link Web HTTPS cố định dùng trên mọi máy / Điện thoại</label>
             <div style="display:flex;gap:8px;">
-              <input type="text" id="remoteMagicUrlInput" readonly placeholder="Đang khởi tạo link HTTPS..." style="flex:1;background:#f8fafc;font-weight:600;" />
+              <input type="text" id="remoteMagicUrlInput" readonly placeholder="https://luna-looran.onrender.com" style="flex:1;background:#f8fafc;font-weight:600;" />
               <button type="button" id="copyRemoteUrlBtn" class="btn-primary">📋 Copy</button>
+            </div>
+          </div>
+
+          <!-- Quick Admin & Staff Account Manager right inside Homepage Modal -->
+          <div id="remoteAccountsSection" style="padding:13px 14px;border-radius:16px;background:#ffffff;border:1px solid rgba(249,115,22,0.28);box-shadow:0 8px 20px -12px rgba(30,41,59,0.12);">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+              <div>
+                <strong style="font-size:0.88rem;color:#1e293b;">👑 Quản lý Tài khoản Admin &amp; Nhân viên</strong>
+                <div style="font-size:0.75rem;color:var(--text-secondary);margin-top:2px;">
+                  <b>Admin</b>: toàn quyền dùng Luna như anh Hiếu &nbsp;·&nbsp; <b>Nhân viên</b>: chỉ Order nội bộ + View TikTok
+                </div>
+              </div>
+              <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                <button type="button" id="addAdminAcctBtn" class="btn-primary" style="padding:7px 12px;font-size:0.76rem;">👑 ＋ Thêm Admin</button>
+                <button type="button" id="addStaffAcctBtn" class="chip-btn" style="padding:7px 11px;font-size:0.76rem;">👤 ＋ Thêm Nhân viên</button>
+              </div>
+            </div>
+            <div id="remoteNewPinBanner" style="display:none;margin-bottom:9px;padding:10px 12px;border-radius:12px;background:#ecfdf5;border:1px solid #6ee7b7;color:#065f46;font-size:0.8rem;line-height:1.5;"></div>
+            <div id="remoteAccountsList" style="max-height:230px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;font-size:0.8rem;">
+              <div style="color:var(--text-secondary);font-size:0.78rem;">Đang tải danh sách tài khoản...</div>
             </div>
           </div>
 
