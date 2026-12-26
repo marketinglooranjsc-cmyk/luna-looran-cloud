@@ -835,7 +835,7 @@ function renderDesignWorkspace() {
       <div class="subpage-banner">
         <div>
           <h2>Báo cáo công việc &amp; Deadline · Phòng Thiết kế</h2>
-          <p>Theo dõi chi tiết 99 ấn phẩm đồng bộ từ Lark Task Management (Hoàn thành &amp; Chưa hoàn thành)</p>
+          <p>Theo dõi tiến độ các Order mới từ Google Sheet Content &amp; Order nội bộ Luna (đã ngắt kết nối Lark)</p>
         </div>
         <button type="button" class="hero-btn-primary" id="heroCreateDesignBtn" style="padding:9px 18px;font-size:0.84rem;">＋ Tạo thiết kế AI</button>
       </div>
@@ -1337,7 +1337,7 @@ function renderMediaWorkspace() {
       <div class="subpage-banner">
         <div>
           <h2>Báo cáo công việc &amp; Deadline · Phòng Media</h2>
-          <p>Theo dõi chi tiết 162 ấn phẩm video/motion trên Lark Base (Đã xong, Chờ duyệt &amp; Chưa bắt đầu)</p>
+          <p>Theo dõi tiến độ các Order video/motion mới từ Google Sheet Content &amp; Order nội bộ Luna (đã ngắt kết nối Lark)</p>
         </div>
         <a class="drive-link-btn" href="${escapeHtml(m.driveUrl)}" target="_blank" rel="noopener">📂 Mở Drive Media ↗</a>
       </div>
@@ -1875,13 +1875,13 @@ function buildLarkReportHtml(teamKey) {
     <div class="ceramic-card accent">
       <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px;">
         <div>
-          <span class="card-kicker">Đồng bộ Lark Base · Task Management (${escapeHtml(report.updatedAt)})</span>
+          <span class="card-kicker">Đồng bộ Sheet Content &amp; Order nội bộ (${escapeHtml(report.updatedAt)})</span>
           <h3 style="margin-bottom:0;">Tỷ lệ hoàn thành ${escapeHtml(report.team)}: ${s.completed}/${s.total} ấn phẩm (${s.completionRate}%)</h3>
         </div>
         <div style="display:flex;flex-wrap:wrap;gap:8px;">
-          <button type="button" class="chip-btn" data-sync-lark-now="1" style="border-color:rgba(16,185,129,0.45);color:#047857;background:#ecfdf5;">🔄 Đồng bộ Lark ngay</button>
+          <button type="button" class="chip-btn" data-sync-lark-now="1" style="border-color:rgba(16,185,129,0.45);color:#047857;background:#ecfdf5;">🔄 Đồng bộ Sheet Content ngay</button>
           <button type="button" class="chip-btn" data-switch-report="${otherTeamId}">${otherTeamLabel}</button>
-          <a class="drive-link-btn" href="${escapeHtml(report.larkUrl)}" target="_blank" rel="noopener">📋 Mở Bảng Lark Base ↗</a>
+          <a class="drive-link-btn" href="${escapeHtml(report.larkUrl)}" target="_blank" rel="noopener">📗 Mở Sheet Content ↗</a>
         </div>
       </div>
       <div class="qa-bar-track">

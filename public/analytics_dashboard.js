@@ -301,7 +301,7 @@
           color: '#f97316',
           icon: '✓',
           title: 'Ấn phẩm Hoàn thành',
-          sub: `${ds.completed + ms.completed} / ${ds.total + ms.total} bài Lark`,
+          sub: `${ds.completed + ms.completed} / ${ds.total + ms.total} Order mới`,
         },
         gauge2: {
           pct: 91.4,
@@ -356,7 +356,7 @@
           pct: ds.completionRate,
           color: '#f97316',
           icon: '🎨',
-          title: 'Đã Hoàn thành trên Lark',
+          title: 'Đã Hoàn thành (Order mới)',
           sub: `${ds.completed} / ${ds.total} ấn phẩm Thiết kế`,
         },
         gauge2: {
@@ -373,7 +373,7 @@
         funnelTitle: 'Phễu Quy trình 5 Bước Content – Design',
         funnelDelta: '+11.8%',
         funnelStages: [
-          { label: 'Tổng Brief trên Lark', count: `${ds.total} bài`, pct: 100, prevPct: 86, color: '#f97316' },
+          { label: 'Tổng Order hiện hành', count: `${ds.total} bài`, pct: 100, prevPct: 86, color: '#f97316' },
           { label: 'Đã phân công Designer', count: `${ds.total - ds.unassigned} bài`, pct: Number((((ds.total - ds.unassigned) / Math.max(1, ds.total)) * 100).toFixed(1)), prevPct: 75, color: '#fb923c' },
           { label: 'Duyệt QA & Xuất lên Drive', count: `${ds.completed} bài`, pct: ds.completionRate, prevPct: 68, color: '#10b981' },
         ],
@@ -388,7 +388,7 @@
           { label: 'Chờ duyệt & Đang làm', value: `${(ds.pendingApproval || 0) + (ds.inProgress || 0)} bài`, barPct: 35, color: '#f59e0b' },
           { label: 'Chưa bắt đầu', value: `${ds.notStarted ?? ds.incomplete} bài`, barPct: 28, color: '#64748b' },
         ].slice(0, 5),
-        spokenSummary: `Dạ anh Hiếu, theo dữ liệu Lark mới nhất, Phòng Thiết kế đã hoàn thành ${ds.completed} trên ${ds.total} ấn phẩm, đạt ${String(ds.completionRate).replace('.', ',')} phần trăm; hiện có ${ds.pendingApproval || 0} bài chờ duyệt, ${ds.inProgress || 0} bài đang tiến hành và ${ds.notStarted ?? ds.incomplete} bài chưa bắt đầu ạ.`,
+        spokenSummary: `Dạ anh Hiếu, theo dữ liệu Order mới từ Sheet Content, Phòng Thiết kế đã hoàn thành ${ds.completed} trên ${ds.total} ấn phẩm, đạt ${String(ds.completionRate).replace('.', ',')} phần trăm; hiện có ${ds.pendingApproval || 0} bài chờ duyệt, ${ds.inProgress || 0} bài đang tiến hành và ${ds.notStarted ?? ds.incomplete} bài chưa bắt đầu ạ.`,
       },
 
       media: {
@@ -447,7 +447,7 @@
           { label: 'Đang chờ duyệt nghiệm thu', value: `${ms.pendingApproval} bài`, barPct: 24, color: '#f59e0b' },
           { label: 'Chưa bắt đầu', value: `${ms.notStarted} bài`, barPct: 28, color: '#64748b' },
         ].slice(0, 5),
-        spokenSummary: `Dạ anh Hiếu, theo dữ liệu Lark mới nhất, Phòng Media đã hoàn thành ${ms.completed} trên ${ms.total} video, đạt ${String(ms.completionRate).replace('.', ',')} phần trăm; hiện còn ${ms.pendingApproval} bài chờ duyệt và ${ms.notStarted} bài chưa bắt đầu ạ.`,
+        spokenSummary: `Dạ anh Hiếu, theo dữ liệu Order mới từ Sheet Content, Phòng Media đã hoàn thành ${ms.completed} trên ${ms.total} video, đạt ${String(ms.completionRate).replace('.', ',')} phần trăm; hiện còn ${ms.pendingApproval} bài chờ duyệt và ${ms.notStarted} bài chưa bắt đầu ạ.`,
       },
 
       marketing: {
@@ -1257,7 +1257,7 @@
           <div class="exec-card-head" style="margin-bottom:12px;">
             <div>
               <h3>⏰ Danh sách Đầu việc &amp; Deadline Đang Theo dõi (${list.length})</h3>
-              <p class="exec-delta-note" style="margin:2px 0 0;">Đồng bộ trực tiếp từ Lark Task Management &amp; Google My Drive LOORAN</p>
+              <p class="exec-delta-note" style="margin:2px 0 0;">Đồng bộ trực tiếp từ Sheet Content, Order nội bộ Luna &amp; Google My Drive LOORAN</p>
             </div>
             <button type="button" class="exec-pill-action" data-go-tab="dashboard">← Về Tổng quan Chỉ số</button>
           </div>
@@ -2101,7 +2101,7 @@
               <span class="exec-sync-tag">${
                 isTikTok
                   ? `● TikTok Studio Trực tiếp · ${esc(TIKTOK_CHANNEL_DATA.syncedAt || '18/12/2026')} · ${esc(TIKTOK_CHANNEL_DATA.totalPosts || 181)} bài đăng`
-                  : '● Đồng bộ Lark &amp; My Drive'
+                  : '● Đồng bộ Sheet Content &amp; My Drive'
               }</span>
             </div>
 

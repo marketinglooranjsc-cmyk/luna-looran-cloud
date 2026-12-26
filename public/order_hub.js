@@ -1437,10 +1437,9 @@
       <h3>⚙ Quản trị Order nội bộ</h3>
       <p>Order nội bộ là nguồn dữ liệu của Luna. Mọi báo cáo, giọng nói và Dashboard đều đọc từ đây.</p>
       ${sheetBridgeBox}
-      <div class="oh-box ${retired ? 'green' : ''}">
-        <strong>${retired ? '✅ Đã chuyển hẳn sang Luna' : '🔁 Đang chạy song song với Lark (giai đoạn chuyển tiếp)'}</strong>
-        <p style="margin:5px 0 8px">${retired ? `Luna đã ngừng đồng bộ Lark từ ${esc(S.meta.retiredAt || '')}.` : 'Đồng bộ Lark vẫn kéo dữ liệu về nhưng <b>không ghi đè</b> các order đã tạo/sửa ở đây. Khi công ty dừng Lark, bấm nút bên dưới để chốt.'}</p>
-        <button class="oh-btn small ${retired ? '' : 'primary'}" data-m="retire" data-v="${retired ? '0' : '1'}">${retired ? '↩ Bật lại đồng bộ Lark' : '🔒 Chuyển hẳn sang Luna (tắt đồng bộ Lark)'}</button>
+      <div class="oh-box green">
+        <strong>✅ Đã ngắt kết nối Lark — Vận hành 100% theo Sheet Content &amp; Order nội bộ Luna</strong>
+        <p style="margin:5px 0 0">Công ty đã đóng Lark${S.meta.retiredAt ? ` (${esc(S.meta.retiredAt)})` : ''}. Toàn bộ order cũ đã hoàn thành trên Lark đã được dọn sạch; Luna hiện tự động kéo order mới từ Google Sheet của team Content và trả trạng thái / Link Final ngược lại.</p>
       </div>
       <div class="oh-box" style="background:#f8fafc;border-color:#e2e8f0">
         <strong>💾 Sao lưu / xuất dữ liệu</strong>

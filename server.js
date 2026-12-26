@@ -404,24 +404,12 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/lark/oauth/start' && req.method === 'GET') {
-      const appId = getSettings().larkAppId;
-      if (!appId) return sendJson(res, 400, { error: 'Chưa cấu hình Lark App ID.' });
-      res.writeHead(302, { Location: buildLarkOAuthAuthorizeUrl(appId) });
-      res.end();
-      return;
+      return sendJson(res, 410, { ok: false, error: 'Đã ngắt kết nối Lark theo yêu cầu của công ty. Luna hiện đồng bộ trực tiếp với Google Sheet Content.' });
     }
 
     if (pathname === '/api/lark/oauth/callback' && req.method === 'GET') {
-      const code = urlObj.searchParams.get('code');
-      if (!code) {
-        res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
-        res.end('<h3>Thiếu mã xác thực Lark OAuth (code).</h3>');
-        return;
-      }
-      await exchangeLarkOAuthCode(code);
-      const syncRes = await syncLarkDataNow();
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      res.end(`<!DOCTYPE html><html lang="vi"><head><meta charset="UTF-8"><title>Đã kết nối Lark Live Sync</title></head><body style="font-family:system-ui;padding:40px;text-align:center;"><h2>✅ Đã kết nối trực tiếp Lark Live Sync cho Luna!</h2><p>${syncRes.reply}</p><p><a href="/" style="color:#f97316;font-weight:700;">← Quay lại Trung tâm Luna</a></p></body></html>`);
+      res.writeHead(410, { 'Content-Type': 'text/html; charset=utf-8' });
+      res.end('<h3>Đã ngắt kết nối Lark — Luna hiện vận hành 100% theo Google Sheet Content &amp; Order nội bộ.</h3>');
       return;
     }
 
@@ -431,9 +419,7 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (pathname === '/api/lark/upload-csv' && req.method === 'POST') {
-      const body = await readJsonBody(req, 12 * 1024 * 1024);
-      const importRes = importUploadedLarkCsv(body.csvText || '', body.fileName || 'lark.csv');
-      return sendJson(res, importRes.ok ? 200 : 400, importRes);
+      return sendJson(res, 410, { ok: false, error: 'Đã đóng và ngắt kết nối Lark — không còn nạp CSV từ Lark.' });
     }
 
     if (pathname === '/api/tiktok/report' && req.method === 'GET') {
