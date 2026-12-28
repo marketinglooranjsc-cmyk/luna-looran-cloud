@@ -11,7 +11,19 @@
  *      rồi dán vào ô "URL Cầu nối Apps Script" trong Luna (Phòng Marketing -> Order nội bộ -> ⚙).
  */
 
+const LUNA_DEFAULT_SPREADSHEET_ID = '1e0jQ704MJihQhJA6yRD-aelAyJdu-RVGNeflO9OdXo8';
 const LUNA_DEFAULT_GID = 20270101; // Tab: [01.27] Tracking chi tiết
+
+function lunaOpenSpreadsheet_(spreadsheetId) {
+  try {
+    if (spreadsheetId) return SpreadsheetApp.openById(String(spreadsheetId).trim());
+  } catch (e) {}
+  try {
+    const active = SpreadsheetApp.getActiveSpreadsheet();
+    if (active) return active;
+  } catch (e2) {}
+  return SpreadsheetApp.openById(LUNA_DEFAULT_SPREADSHEET_ID);
+}
 
 function lunaFindSheetByGid_(ss, gid) {
   const target = Number(gid || LUNA_DEFAULT_GID);
@@ -63,7 +75,7 @@ function lunaFindColMap_(headerRow) {
 function doGet(e) {
   try {
     const params = (e && e.parameter) || {};
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = lunaOpenSpreadsheet_(params.spreadsheetId);
     const sheet = lunaFindSheetByGid_(ss, params.gid);
     const lastRow = sheet.getLastRow();
     const lastCol = Math.min(sheet.getLastColumn(), 45);
@@ -156,7 +168,7 @@ function doPost(e) {
   try {
     lock.waitLock(15000);
     const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const ss = lunaOpenSpreadsheet_(body.spreadsheetId);
     const sheet = lunaFindSheetByGid_(ss, body.gid);
     const lastRow = sheet.getLastRow();
     if (lastRow < 8) return lunaJsonOut_({ ok: false, error: 'Sheet chưa có dữ liệu.' });
@@ -184,13 +196,62 @@ function doPost(e) {
       if (id && id !== 'CONTENT_ID') rowByCid[id] = r + 1;
     }
 
+    // Hỗ trợ ghi ngược cả tab "[12.26] Bàn giao Lark" cho các mã CT###
+    const sheet1226 = ss.getSheetByName('[12.26] Bàn giao Lark');
+    const rowByCt1226 = {};
+    let c12Stat1 = 3, c12Demo1 = 14, c12Pic1 = 18, c12EditSt1 = 19;
+    if (sheet1226 && sheet1226.getLastRow() >= 6) {
+      const lr12 = sheet1226.getLastRow();
+      const lc12 = Math.min(sheet1226.getLastColumn(), 26);
+      const top12 = sheet1226.getRange(1, 1, Math.min(10, lr12), lc12).getDisplayValues();
+      let h12Idx = 4;
+      for (let r = 0; r < top12.length; r++) {
+        if (String(top12[r][0] || '').trim() === 'Lark Content ID') { h12Idx = r; break; }
+      }
+      const norm12 = top12[h12Idx].map(lunaNormHeader_);
+      for (let c = 0; c < norm12.length; c++) {
+        if (norm12[c].indexOf('trang thai (quy trinh)') >= 0) c12Stat1 = c + 1;
+        else if (norm12[c] === 'link demo') c12Demo1 = c + 1;
+        else if (norm12[c] === 'edit pic') c12Pic1 = c + 1;
+        else if (norm12[c] === 'tien do edit') c12EditSt1 = c + 1;
+      }
+      const colA12 = sheet1226.getRange(1, 1, lr12, 1).getDisplayValues();
+      for (let r = 0; r < colA12.length; r++) {
+        const ct = String(colA12[r][0] || '').trim().toUpperCase();
+        if (/^CT\d+$/.test(ct)) rowByCt1226[ct] = r + 1;
+      }
+    }
+
     const updates = Array.isArray(body.updates) ? body.updates : [];
     const applied = [];
 
     for (let i = 0; i < updates.length; i++) {
       const u = updates[i] || {};
       const cid = String(u.contentId || '').trim().toUpperCase();
-      const rowNum = rowByCid[cid];
+      if (!cid) continue;
+
+      // Nhánh 1: Mã CT### thuộc tab "[12.26] Bàn giao Lark"
+      if (/^CT\d+$/.test(cid) && sheet1226 && rowByCt1226[cid]) {
+        const r12 = rowByCt1226[cid];
+        if (u.finalLink) sheet1226.getRange(r12, c12Demo1).setValue(u.finalLink);
+        if (u.assignee) {
+          const curPic = String(sheet1226.getRange(r12, c12Pic1).getDisplayValue() || '').trim();
+          if (!curPic) sheet1226.getRange(r12, c12Pic1).setValue(u.assignee);
+        }
+        if (u.lunaStatus) sheet1226.getRange(r12, c12EditSt1).setValue(u.lunaStatus);
+        if (u.lunaStatus === 'Xong' && u.finalLink) {
+          sheet1226.getRange(r12, c12Stat1).setValue('Xong');
+        }
+        applied.push({ contentId: cid, row: r12, orderId: u.orderId || '', statusU: u.lunaStatus || u.statusU || '', hasFinal: Boolean(u.finalLink) });
+        continue;
+      }
+
+      // Nhánh 2: Tab "[01.27] Tracking chi tiết" (theo CONTENT_ID hoặc ROW-<dòng>)
+      let rowNum = rowByCid[cid];
+      if (!rowNum && /^ROW-(\d+)$/.test(cid)) {
+        const parsedRow = Number(cid.slice(4));
+        if (parsedRow >= headerIdx + 2 && parsedRow <= lastRow) rowNum = parsedRow;
+      }
       if (!rowNum) continue;
 
       // Tự động dò đúng cột theo tên tiêu đề (Mã Order, Mã/Link ticket M&D, Trạng thái nhận M&D, Link Final M&D) — chèn thêm cột cũng không bao giờ lệch!
