@@ -110,7 +110,7 @@
     sheetTeamFilter: '',
     rows: { design: [], media: [], content: [] },
     sig: { design: '', media: '', content: '', sheet: '' },
-    f: { q: '', status: '', assignee: '', requester: '', due: '', mine: false },
+    f: { q: '', status: '', assignee: '', requester: '', due: '', ready: 'ready', mine: false },
     limit: 100,
     colMenu: false,
     actor: localStorage.getItem(LS.actor) || '',
@@ -427,12 +427,21 @@
   }
 
   // ───────── filtering ─────────
+  function basePoolRows(tableKey = S.table) {
+    const list = S.rows[tableKey] || [];
+    if (tableKey === 'content') return list;
+    const mode = S.f.ready || 'ready';
+    if (mode === 'all') return list;
+    if (mode === 'incomplete') return list.filter((r) => r._ready === false);
+    return list.filter((r) => r._ready !== false);
+  }
+
   function visibleRows() {
     const f = S.f;
     const q = plain(f.q).trim();
     const ac = assigneeCol();
     const rq = T().requesterCol;
-    let rows = S.rows[S.table].filter((r) => {
+    let rows = basePoolRows(S.table).filter((r) => {
       if (f.status && r._status !== f.status) return false;
       if (!isContent()) {
         if (f.assignee === '__none') { if (r[ac] || r._status === 'Xong') return false; }
@@ -693,7 +702,7 @@
 
   function renderTop() {
     const c = S.meta.counts;
-    const n = (k) => S.rows[k].length || c[k] || 0;
+    const n = (k) => (S.rows[k]?.length ? S.rows[k].filter((r) => r._ready !== false).length : c[k] || 0);
     const sheetCount = S.sheetState?.snapshot?.items?.length || 0;
     const sheetUrl = S.sheetState?.config?.sheetUrl || 'https://docs.google.com/spreadsheets/d/1e0jQ704MJihQhJA6yRD-aelAyJdu-RVGNeflO9OdXo8/edit?gid=20270101#gid=20270101&range=Q:W';
     $('#ohTop').innerHTML = `
@@ -713,7 +722,7 @@
   }
 
   function renderStats() {
-    const rows = S.rows[S.table];
+    const rows = basePoolRows(S.table);
     const ac = assigneeCol();
     const f = S.f;
     const cnt = (st) => rows.filter((r) => r._status === st).length;
@@ -740,9 +749,15 @@
     const people = (col) => [...new Set(S.rows[S.table].map((r) => r[col]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'vi'));
     const opts = (list, cur) => list.map((p) => `<option value="${esc(p)}" ${p === cur ? 'selected' : ''}>${esc(p)}</option>`).join('');
     const f = S.f;
+    const pool = basePoolRows(S.table);
+    const hiddenIncompleteCnt = isContent() ? 0 : (S.rows[S.table] || []).filter((r) => r._ready === false).length;
     const tableView = isContent() || S.view === 'table';
     $('#ohBar').innerHTML = `
       ${isContent() ? '' : `<div class="oh-seg"><button class="${S.view === 'table' ? 'active' : ''}" data-act="view" data-v="table">☰ Bảng</button><button class="${S.view === 'board' ? 'active' : ''}" data-act="view" data-v="board">▦ Kanban</button></div>`}
+      ${isContent() ? '' : `<select class="oh-sel" data-f="ready" title="Chỉ các task đã điền đủ Tiêu đề + Nội dung/Link Brief mới hiện sang bảng giao việc Thiết kế & Media">
+        <option value="ready" ${(f.ready || 'ready') === 'ready' ? 'selected' : ''}>✅ Nội dung: Đủ ND giao việc (${(S.rows[S.table] || []).filter((r) => r._ready !== false).length})</option>
+        ${hiddenIncompleteCnt ? `<option value="incomplete" ${f.ready === 'incomplete' ? 'selected' : ''}>⏸ Chưa đủ ND đang ẩn (${hiddenIncompleteCnt})</option><option value="all" ${f.ready === 'all' ? 'selected' : ''}>Tất cả (${S.rows[S.table].length})</option>` : ''}
+      </select>`}
       ${isContent() ? '' : `<select class="oh-sel" data-f="assignee"><option value="">Người làm: tất cả</option><option value="__none" ${f.assignee === '__none' ? 'selected' : ''}>⚠ Chưa phân công</option>${opts(people(ac), f.assignee)}</select>`}
       <select class="oh-sel" data-f="requester"><option value="">Người order: tất cả</option>${opts(people(rq), f.requester)}</select>
       <select class="oh-sel" data-f="due">
@@ -755,7 +770,7 @@
       ${isContent() ? '' : `<button class="oh-btn small ${f.mine ? 'primary' : ''}" data-act="mine" title="Chỉ hiện việc giao cho tên ở ô 'Tôi là'">🙋 Việc của tôi</button>`}
       <button class="oh-btn small" data-act="clear">Xóa lọc</button>
       ${tableView ? `<span class="oh-menuwrap"><button class="oh-btn small ${S.colMenu ? 'on' : ''}" data-act="colmenu" title="Chọn cột hiển thị — kéo mép tiêu đề cột để co giãn">▦ Cột</button>${S.colMenu ? colMenuHtml() : ''}</span>` : ''}
-      <span class="oh-count">${shown} / ${S.rows[S.table].length}</span>`;
+      <span class="oh-count">${shown} / ${pool.length}</span>`;
   }
 
   function renderTable(rows) {
@@ -781,25 +796,30 @@
 
     const dsCount = allItems.filter((x) => x.team === 'design').length;
     const mdCount = allItems.filter((x) => x.team === 'media').length;
+    const readyMdCount = allItems.filter((x) => x.readyForMd !== false && Boolean(x.orderId)).length;
+    const waitingMdCount = allItems.length - readyMdCount;
     const doneCount = allItems.filter((x) => x.lunaStatus === 'Xong').length;
-    const doingCount = allItems.filter((x) => x.lunaStatus === 'Đang tiến hành' || x.lunaStatus === 'Chờ duyệt').length;
     const returnedCount = allItems.filter((x) => Boolean(x.lunaFinalLink || x.sheetFinalV)).length;
 
     $('#ohStats').innerHTML =
-      chip('', allItems.length, 'Dòng Cần M&D', 'all', !S.f.status && !S.sheetTeamFilter) +
-      chip('hot', dsCount, '🎨 Thiết kế (DS)', 'team:design', S.sheetTeamFilter === 'design') +
-      chip('hot', mdCount, '🎬 Media (MD)', 'team:media', S.sheetTeamFilter === 'media') +
-      chip('', doingCount, 'Đang làm / Chờ duyệt', 's:doing', S.f.status === 'doing') +
+      chip('', allItems.length, 'Tổng Task Content', 'all', !S.f.status && !S.sheetTeamFilter) +
+      chip('ok', readyMdCount, '✅ Đủ ND (Đã đẩy M&D)', 's:ready', S.f.status === 'ready') +
+      chip('warn', waitingMdCount, '⏸ Chưa đủ ND (Giữ ở Sheet)', 's:incomplete', S.f.status === 'incomplete') +
+      chip('hot', dsCount, '🎨 Thiết kế', 'team:design', S.sheetTeamFilter === 'design') +
+      chip('hot', mdCount, '🎬 Media', 'team:media', S.sheetTeamFilter === 'media') +
       chip('ok', doneCount, 'Đã Xong', 's:Xong', S.f.status === 'Xong') +
       chip('ok', returnedCount, 'Đã có Link Final', 's:final', S.f.status === 'final');
 
     const filtered = allItems.filter((it) => {
+      const isReadyItem = it.readyForMd !== false && Boolean(it.orderId);
       if (S.sheetTeamFilter && it.team !== S.sheetTeamFilter) return false;
+      if (S.f.status === 'ready' && !isReadyItem) return false;
+      if (S.f.status === 'incomplete' && isReadyItem) return false;
       if (S.f.status === 'Xong' && it.lunaStatus !== 'Xong') return false;
       if (S.f.status === 'doing' && it.lunaStatus !== 'Đang tiến hành' && it.lunaStatus !== 'Chờ duyệt') return false;
       if (S.f.status === 'final' && !it.lunaFinalLink && !it.sheetFinalV) return false;
       if (q) {
-        const hay = plain([it.contentId, it.channel, it.title, it.pic, it.orderId, it.assignee, it.pillar, it.format].join(' '));
+        const hay = plain([it.contentId, it.channel, it.title, it.pic, it.orderId, it.assignee, it.pillar, it.format, it.missingReason].join(' '));
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -848,11 +868,18 @@
         </tr>
       </thead>
       <tbody>${filtered.map((it) => {
+        const isPushed = it.readyForMd !== false && Boolean(it.orderId);
         const finalUrl = it.lunaFinalLink || it.sheetFinalV || '';
         const finalCell = /^https?:/i.test(finalUrl)
           ? `<a class="oh-alink" href="${esc(finalUrl)}" target="_blank" rel="noopener">${it.writeBackPending ? '⏳ Chờ ghi Cột V ↗' : '✅ Đã trả Final ↗'}</a>`
-          : `<span class="oh-mut">${esc(it.sheetStatusU || 'Chờ bàn giao')}</span>`;
-        return `<tr class="oh-row" data-act="golink" data-t="${it.team}" data-id="${esc(it.orderId)}">
+          : `<span class="oh-mut">${esc(isPushed ? (it.sheetStatusU || 'Chờ bàn giao') : 'Chưa đẩy M&D')}</span>`;
+        const ticketCell = isPushed
+          ? `<span class="oh-link s${stIdx(it.lunaStatus)}" data-act="golink" data-t="${it.team}" data-id="${esc(it.orderId)}">${ICON[it.team]} ${esc(it.orderId)} · ${esc(it.lunaStatus)}</span>`
+          : `<span class="oh-badge soon" title="Task này chưa hiện bên ${it.team === 'design' ? 'Thiết kế' : 'Media'} vì ${esc(it.missingReason || 'chưa đủ nội dung')}. Khi Content điền đủ trên Sheet, Luna sẽ tự đẩy sang ngay!">⏸ ${esc(it.missingReason || 'Chờ đủ ND')}</span>`;
+        const rowAct = isPushed
+          ? `data-act="golink" data-t="${it.team}" data-id="${esc(it.orderId)}"`
+          : `data-act="holdinfo" data-cid="${esc(it.contentId)}" data-pic="${esc(it.pic || '')}" data-why="${esc(it.missingReason || 'Thiếu nội dung')}"`;
+        return `<tr class="oh-row" ${rowAct}>
           <td class="stk stk-1"><span class="oh-id">${esc(it.contentId)}</span></td>
           <td class="stk stk-2"><span class="oh-ell t ${it.hasRealTitle ? '' : 'oh-mut'}" title="${esc(it.title)}">${esc(it.title)}</span></td>
           <td>${picBadge(it.pic)}</td>
@@ -860,8 +887,8 @@
           <td>${fmtBadge(it.format)}</td>
           <td>${briefTextCell(it.textContent || '', it.briefUrl || '')}</td>
           <td>${refCellHtml(it.refLink || it.briefUrl || '', it.refImages || '')}</td>
-          <td><span class="oh-link s${stIdx(it.lunaStatus)}" data-act="golink" data-t="${it.team}" data-id="${esc(it.orderId)}">${ICON[it.team]} ${esc(it.orderId)} · ${esc(it.lunaStatus)}</span></td>
-          <td>${it.assignee ? `<span class="oh-ell">${esc(it.assignee)}</span>` : '<span class="oh-none">Chưa phân công</span>'}</td>
+          <td>${ticketCell}</td>
+          <td>${isPushed ? (it.assignee ? `<span class="oh-ell">${esc(it.assignee)}</span>` : '<span class="oh-none">Chưa phân công</span>') : '<span class="oh-mut">—</span>'}</td>
           <td><span class="oh-ell">${esc(it.deadline || '—')}</span></td>
           <td>${finalCell}</td>
         </tr>`;
@@ -1007,7 +1034,7 @@
   async function switchTable(t) {
     S.table = t;
     localStorage.setItem(LS.table, t);
-    S.f = { q: S.f.q, status: '', assignee: '', requester: '', due: '', mine: false };
+    S.f = { q: S.f.q, status: '', assignee: '', requester: '', due: '', ready: 'ready', mine: false };
     S.sheetTeamFilter = '';
     S.limit = 100;
     S.colMenu = false;
@@ -1049,7 +1076,8 @@
     } else if (act === 'mine') {
       if (!S.actor) return toast('Chọn tên của anh ở ô “Tôi là” trước nhé.', true);
       setFilter({ mine: !S.f.mine });
-    } else if (act === 'clear') { S.sheetTeamFilter = ''; S.f = { q: '', status: '', assignee: '', requester: '', due: '', mine: false }; renderAll(); }
+    } else if (act === 'clear') { S.sheetTeamFilter = ''; S.f = { q: '', status: '', assignee: '', requester: '', due: '', ready: 'ready', mine: false }; renderAll(); }
+    else if (act === 'holdinfo') toast(`⏸ Bài ${el.dataset.cid} (PIC: ${el.dataset.pic || '—'}): ${el.dataset.why} — tạm ẩn khỏi Thiết kế / Media cho tới khi Content điền đủ nội dung trên Sheet.`);
     else if (act === 'syncsheet') runSheetSyncNow();
     else if (act === 'more') { S.limit += 100; renderMain(); }
     else if (act === 'open') openDrawer(el.dataset.id);
