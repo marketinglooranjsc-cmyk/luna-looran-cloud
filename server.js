@@ -58,7 +58,18 @@ import {
   scanZaloGroups,
   syncZaloGroupsNow,
 } from './lib/zalo_sync.js';
-import { synthesizeVietnameseFemale, prewarmGreetingAudio, listElevenLabsVoices, extractElevenVoiceId } from './lib/tts.js';
+import {
+  synthesizeVietnameseFemale,
+  synthesizeLunaClonedVoice,
+  prewarmGreetingAudio,
+  listElevenLabsVoices,
+  extractElevenVoiceId,
+} from './lib/tts.js';
+import {
+  getHostBridgeStatus,
+  handleCloudBridgeApi,
+  startHostCloudBridge,
+} from './lib/host_bridge.js';
 import {
   buildLooranDesignPrompt,
   dispatchToWebAI,
@@ -186,6 +197,12 @@ const server = http.createServer(async (req, res) => {
       }
     }
 
+    // Encrypted Host-to-Cloud Real-Time Bridge (authenticated via HMAC-SHA256 LUNA_DATA_KEY)
+    if (pathname === '/api/bridge/poll' || pathname === '/api/bridge/result' || pathname === '/api/bridge/push-state') {
+      const handled = await handleCloudBridgeApi({ req, res, pathname, readJsonBody, sendJson });
+      if (handled) return;
+    }
+
     // Public Read-Only Case Study & Sanitized Chat Showcase (accessible without PIN, strictly isolated from / and /api/*)
     if (
       req.method === 'GET' &&
@@ -218,7 +235,9 @@ const server = http.createServer(async (req, res) => {
         res.setHeader('Set-Cookie', clearCookieHeader());
         return sendJson(res, 200, { ok: true });
       }
-      if (pathname === '/api/health' && req.method === 'GET') return sendJson(res, 200, { ok: true });
+      if (pathname === '/api/health' && req.method === 'GET') {
+        return sendJson(res, 200, { ok: true, bridge: getHostBridgeStatus() });
+      }
 
       if (!session) {
         if (pathname.startsWith('/api/') || pathname.startsWith('/generated')) {
@@ -301,7 +320,10 @@ const server = http.createServer(async (req, res) => {
       }
     }
     if (pathname === '/api/health' && req.method === 'GET') {
-      return sendJson(res, 200, { ok: true, time: new Date().toISOString() });
+      return sendJson(res, 200, { ok: true, time: new Date().toISOString(), bridge: getHostBridgeStatus() });
+    }
+    if (pathname === '/api/bridge/status' && req.method === 'GET') {
+      return sendJson(res, 200, getHostBridgeStatus());
     }
 
     if (pathname === '/api/remote' && req.method === 'GET') {
@@ -744,6 +766,12 @@ const CLOUD_MODE = process.env.LUNA_CLOUD === '1';
     console.log(`\n  🌙 Luna ${CLOUD_MODE ? '(chế độ MÁY CHỦ CLOUD 24/7) ' : 'Voice Assistant '}đang chạy tại: http://localhost:${PORT}\n`);
     startContentSheetAutoSync();
     if (CLOUD_MODE) return; // trên máy chủ Cloud: không mở đường hầm, không khởi động giọng Windows
+    startHostCloudBridge({
+      syncTikTokStudioNow,
+      autoPullTikTokBusinessFromHost,
+      openTikTokLoginWindow,
+      synthesizeLunaClonedVoice,
+    });
     startCloudflareTunnel(PORT);
     prewarmGreetingAudio();
   });
