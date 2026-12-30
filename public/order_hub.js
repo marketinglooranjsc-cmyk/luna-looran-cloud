@@ -4,7 +4,7 @@
 
   const STATUSES = ['Chưa bắt đầu', 'Đang tiến hành', 'Chờ duyệt', 'Xong'];
   const CONTENT_ST = ['Chưa có order', 'Chưa bắt đầu', 'Đang triển khai', 'Xong'];
-  const LS = { actor: 'luna_order_actor', table: 'luna_order_table', view: 'luna_order_view', scale: 'luna_order_scale', cols: 'luna_order_cols_v5' };
+  const LS = { actor: 'luna_order_actor', table: 'luna_order_table', view: 'luna_order_view', scale: 'luna_order_scale', cols: 'luna_order_cols_v6' };
   const SCALES = [0.72, 0.79, 0.86, 0.93, 1, 1.1];
   const ICON = { design: '🎨', media: '🎬', content: '✍️', sheet: '📗' };
 
@@ -16,6 +16,7 @@
       { k: 'Kích thước', t: 'text', ph: 'VD: 4:5, 9:16, 1080x1350' },
       { k: 'Số lượng file', t: 'text' },
       { g: 'Giao việc & hạn' },
+      { k: 'Ngày order', t: 'date', label: 'Ngày order' },
       { k: 'Người order', t: 'person' },
       { k: 'Người nhận order', t: 'person', label: 'Người nhận (làm)' },
       { k: 'Deadline', t: 'date' },
@@ -43,6 +44,7 @@
       { k: 'Người quay', t: 'person' },
       { k: 'Trạng thái quay', t: 'status' },
       { g: 'Dựng & hạn' },
+      { k: 'Ngày order', t: 'date', label: 'Ngày order' },
       { k: 'Người dựng', t: 'person', label: 'Người dựng (làm)' },
       { k: 'Người order', t: 'person' },
       { k: 'Deadline', t: 'date' },
@@ -358,8 +360,10 @@
 
   function colDefs() {
     const ac = assigneeCol();
-    const id = { k: 'id', label: 'Mã', w: 72, min: 56, stk: 1, cg: 'cg-plan', cell: (r) => `<span class="oh-id">${esc(r._id)}</span>` };
-    const title = { k: 'title', label: 'Tiêu đề', w: 215, min: 120, stk: 2, cg: 'cg-plan', cell: (r) => `<span class="oh-ell t" title="${esc(r['Tiêu đề'])}">${esc(r['Tiêu đề'])}</span>` };
+    const stt = { k: 'stt', label: 'STT', w: 46, min: 38, stk: 1, cg: 'cg-plan', cell: (_r, _d, idx) => `<span class="oh-stt">${idx + 1}</span>` };
+    const id = { k: 'id', label: 'Mã', w: 72, min: 56, stk: 2, cg: 'cg-plan', cell: (r) => `<span class="oh-id">${esc(r._id)}</span>` };
+    const title = { k: 'title', label: 'Tiêu đề', w: 215, min: 120, stk: 3, cg: 'cg-plan', cell: (r) => `<span class="oh-ell t" title="${esc(r['Tiêu đề'])}">${esc(r['Tiêu đề'])}</span>` };
+    const ordDateCol = { k: 'orderdate', label: 'Ngày order', w: 94, cg: 'cg-plan', cell: (r) => `<span class="oh-ell oh-mut" title="${esc(r['Ngày order'] || '')}">${esc(r['Ngày order'] || '—')}</span>` };
     const reqPic = { k: 'requester', label: 'PIC Order', w: 90, cg: 'cg-plan', cell: (r) => picBadge(r['Người order']) };
     const fmtCol = { k: 'type', label: 'Format', w: 86, cg: 'cg-coord', cell: (r) => fmtBadge(r['Loại nội dung']) };
     const txt = (k, label, col, w, cg, hide) => ({ k, label, w, cg, hide, cell: (r) => `<span class="oh-ell oh-mut" title="${esc(r[col])}">${esc(r[col] || '—')}</span>` });
@@ -391,7 +395,7 @@
     const accept = { k: 'accept', label: 'Link Final', w: 96, cg: 'cg-md', cell: (r) => (/^https?:/.test(r['Link nghiệm thu'] || '') ? `<a class="oh-alink" href="${esc(r['Link nghiệm thu'])}" target="_blank" rel="noopener">✅ Final ↗</a>` : '<span class="oh-mut">—</span>') };
     if (S.table === 'design') {
       return [
-        id, title, reqPic,
+        stt, id, title, ordDateCol, reqPic,
         fmtCol, txt('platform', 'Nền tảng', 'Nền tảng', 86, 'cg-coord'), txt('source', 'Mã Content', 'Task nguồn', 96, 'cg-coord'), txt('size', 'Kích thước', 'Kích thước', 92, 'cg-coord', true),
         designBrief, refCol,
         assign, deadline, status, accept,
@@ -399,14 +403,14 @@
     }
     if (S.table === 'media') {
       return [
-        id, title, reqPic,
+        stt, id, title, ordDateCol, reqPic,
         fmtCol, txt('source', 'Mã Content', 'Task nguồn', 96, 'cg-coord'),
         mediaBrief, refCol, person('shooter', 'Người quay', 'Người quay', 150, 'cg-prod', true), txt('shootst', 'Trạng thái quay', 'Trạng thái quay', 115, 'cg-prod', true),
         assign, deadline, status, accept,
       ];
     }
     return [
-      id, title, person('requester', 'Content PIC', 'Người order', 190), txt('type', 'Loại', 'Loại nội dung', 90), txt('channel', 'Kênh đăng tải', 'Kênh đăng tải', 170), txt('pillar', 'Pillar', 'Pillar', 90), txt('airplan', 'Ngày air dự kiến', 'P. Ngày air', 120),
+      stt, id, title, ordDateCol, person('requester', 'Content PIC', 'Người order', 190), txt('type', 'Loại', 'Loại nội dung', 90), txt('channel', 'Kênh đăng tải', 'Kênh đăng tải', 170), txt('pillar', 'Pillar', 'Pillar', 90), txt('airplan', 'Ngày air dự kiến', 'P. Ngày air', 120),
       { k: 'links', label: 'Đã đẩy sang', w: 330, cell: (r) => (r._links || []).map((l) => `<span class="oh-link ${l.missing ? 'miss' : 's' + stIdx(l.status)}" ${l.missing ? '' : `data-act="golink" data-t="${l.table}" data-id="${esc(l.id)}"`} title="${esc(`${l.title} — ${l.status}${l.assignee ? ' — ' + l.assignee : ''}`)}">${ICON[l.table]} ${esc(l.id)} · ${esc(l.status)}</span>`).join('') || '<span class="oh-none">Chưa có order</span>' },
       { k: 'deadline', label: 'Hạn gần nhất', w: 175, cell: (r, d) => `<span class="oh-badge ${d.state}">${esc(d.label)}</span>` },
       { k: 'progress', label: 'Tiến độ', w: 130, cell: (r) => `<div class="oh-prog"><span>${r._done}/${r._total}</span><i><b style="width:${r._total ? Math.round((r._done / r._total) * 100) : 0}%"></b></i></div>` },
@@ -775,14 +779,15 @@
 
   function renderTable(rows) {
     const cols = visibleCols();
-    const idw = colW(cols[0]);
+    const sttw = colW(cols[0]);
+    const idw = colW(cols[1]);
     const total = cols.reduce((s, c) => s + colW(c), 0);
     const page = rows.slice(0, S.limit);
     const sc = (c) => [c.cg || 'cg-plan', c.stk ? `stk stk-${c.stk}` : ''].filter(Boolean).join(' ');
-    return `<div class="oh-tablewrap"><table class="oh-table" style="width:${total}px;--oh-idw:${idw}px">
+    return `<div class="oh-tablewrap"><table class="oh-table" style="width:${total}px;--oh-sttw:${sttw}px;--oh-idw:${idw}px">
       <colgroup>${cols.map((c) => `<col data-k="${c.k}" style="width:${colW(c)}px">`).join('')}</colgroup>
       <thead>${buildGroupHeaderRow(cols)}<tr class="oh-col-row">${cols.map((c) => `<th class="${sc(c)}"><span class="oh-thl">${esc(c.label)}</span><i class="oh-rz" data-rz="${c.k}" title="Kéo để co giãn · bấm đúp để đặt lại"></i></th>`).join('')}</tr></thead>
-      <tbody>${page.map(({ r, d }) => `<tr class="oh-row" data-act="open" data-id="${esc(r._id)}">${cols.map((c) => `<td class="${c.stk ? `stk stk-${c.stk}` : ''}">${c.cell(r, d)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+      <tbody>${page.map(({ r, d }, idx) => `<tr class="oh-row" data-act="open" data-id="${esc(r._id)}">${cols.map((c) => `<td class="${c.stk ? `stk stk-${c.stk}` : ''}">${c.cell(r, d, idx)}</td>`).join('')}</tr>`).join('')}</tbody></table>
       ${rows.length > S.limit ? `<div class="oh-more"><button class="oh-btn" data-act="more">Xem thêm ${Math.min(100, rows.length - S.limit)} (còn ${rows.length - S.limit})</button></div>` : ''}</div>`;
   }
 
@@ -841,21 +846,23 @@
       return;
     }
 
-    main.innerHTML = `<div class="oh-tablewrap"><table class="oh-table" style="width:1440px;--oh-idw:96px">
+    main.innerHTML = `<div class="oh-tablewrap"><table class="oh-table" style="width:1576px;--oh-sttw:46px;--oh-idw:96px">
       <colgroup>
-        <col style="width:96px"><col style="width:200px"><col style="width:84px"><col style="width:122px"><col style="width:80px"><col style="width:220px"><col style="width:165px"><col style="width:146px"><col style="width:122px"><col style="width:88px"><col style="width:117px">
+        <col style="width:46px"><col style="width:96px"><col style="width:200px"><col style="width:90px"><col style="width:84px"><col style="width:122px"><col style="width:80px"><col style="width:220px"><col style="width:165px"><col style="width:146px"><col style="width:122px"><col style="width:88px"><col style="width:117px">
       </colgroup>
       <thead>
         <tr class="oh-grp-row">
-          <th colspan="2" class="cg-plan stk stk-1">PLAN — Theo dõi</th>
-          <th colspan="1" class="cg-plan">PIC</th>
+          <th colspan="3" class="cg-plan stk stk-1">PLAN — Theo dõi</th>
+          <th colspan="2" class="cg-plan">Ngày &amp; PIC</th>
           <th colspan="2" class="cg-coord">PLAN — Kế hoạch &amp; phối hợp</th>
           <th colspan="2" class="cg-prod">DO — Sản xuất (Text · Ảnh/Link Ref)</th>
           <th colspan="4" class="cg-md">DO — Bàn giao M&amp;D (Q–W)</th>
         </tr>
         <tr class="oh-col-row">
-          <th class="cg-plan stk stk-1"><span class="oh-thl">CONTENT_ID</span></th>
-          <th class="cg-plan stk stk-2"><span class="oh-thl">Title / Hook nội dung</span></th>
+          <th class="cg-plan stk stk-1"><span class="oh-thl">STT</span></th>
+          <th class="cg-plan stk stk-2"><span class="oh-thl">CONTENT_ID</span></th>
+          <th class="cg-plan stk stk-3"><span class="oh-thl">Title / Hook nội dung</span></th>
+          <th class="cg-plan"><span class="oh-thl">Ngày order</span></th>
           <th class="cg-plan"><span class="oh-thl">PIC phụ trách</span></th>
           <th class="cg-coord"><span class="oh-thl">Kênh · Ngày air</span></th>
           <th class="cg-coord"><span class="oh-thl">Format</span></th>
@@ -867,7 +874,7 @@
           <th class="cg-md"><span class="oh-thl">Link Final Cột V</span></th>
         </tr>
       </thead>
-      <tbody>${filtered.map((it) => {
+      <tbody>${filtered.map((it, idx) => {
         const isPushed = it.readyForMd !== false && Boolean(it.orderId);
         const finalUrl = it.lunaFinalLink || it.sheetFinalV || '';
         const finalCell = /^https?:/i.test(finalUrl)
@@ -880,8 +887,10 @@
           ? `data-act="golink" data-t="${it.team}" data-id="${esc(it.orderId)}"`
           : `data-act="holdinfo" data-cid="${esc(it.contentId)}" data-pic="${esc(it.pic || '')}" data-why="${esc(it.missingReason || 'Thiếu nội dung')}"`;
         return `<tr class="oh-row" ${rowAct}>
-          <td class="stk stk-1"><span class="oh-id">${esc(it.contentId)}</span></td>
-          <td class="stk stk-2"><span class="oh-ell t ${it.hasRealTitle ? '' : 'oh-mut'}" title="${esc(it.title)}">${esc(it.title)}</span></td>
+          <td class="stk stk-1"><span class="oh-stt">${idx + 1}</span></td>
+          <td class="stk stk-2"><span class="oh-id">${esc(it.contentId)}</span></td>
+          <td class="stk stk-3"><span class="oh-ell t ${it.hasRealTitle ? '' : 'oh-mut'}" title="${esc(it.title)}">${esc(it.title)}</span></td>
+          <td><span class="oh-ell oh-mut">${esc(it.orderDate || '—')}</span></td>
           <td>${picBadge(it.pic)}</td>
           <td><span class="oh-ell oh-mut" title="${esc(`${it.channel} · Air ${it.airDate}`)}">${esc(it.channel)} · ${esc(it.airDate)}</span></td>
           <td>${fmtBadge(it.format)}</td>
@@ -948,6 +957,7 @@
       colEl.style.width = `${w}px`;
       tp().w[k] = w;
       table.style.width = `${$$('col', table).reduce((s, c) => s + parseFloat(c.style.width), 0)}px`;
+      if (k === 'stt') table.style.setProperty('--oh-sttw', `${w}px`);
       if (k === 'id') table.style.setProperty('--oh-idw', `${w}px`);
     };
     const up = () => {

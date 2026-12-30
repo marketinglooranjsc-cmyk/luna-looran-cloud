@@ -1,5 +1,5 @@
 /* Order Hub — nằm trong Phòng Marketing · phong cách Luna (sứ trắng · kính mờ · cam phát sáng) */
-:root { --ohs: .86; --oh-idw: 84px; }
+:root { --ohs: .86; --oh-sttw: 46px; --oh-idw: 72px; }
 .oh-root, .oh-drawer, .oh-modal, .oh-toast { font-family: 'Plus Jakarta Sans', 'Segoe UI', system-ui, sans-serif; color: #222834; -webkit-font-smoothing: antialiased; }
 .oh-root *, .oh-root *::before, .oh-root *::after, .oh-drawer *, .oh-modal * { box-sizing: border-box; }
 .oh-root button, .oh-root input, .oh-root select, .oh-root textarea, .oh-drawer button, .oh-drawer input, .oh-drawer select, .oh-drawer textarea, .oh-modal button { font-family: inherit; }
@@ -89,8 +89,10 @@
 .oh-table .stk { position: sticky; z-index: 2; }
 .oh-table tr.oh-grp-row th.stk { z-index: 6; }
 .oh-table tr.oh-col-row th.stk { z-index: 5; }
-.oh-table .stk-1 { left: 0; }
-.oh-table .stk-2 { left: var(--oh-idw); box-shadow: 8px 0 12px -10px rgba(30,41,59,.22); }
+.oh-table .stk-1 { left: 0; text-align: center; }
+.oh-table .stk-2 { left: var(--oh-sttw); }
+.oh-table .stk-3 { left: calc(var(--oh-sttw) + var(--oh-idw)); box-shadow: 8px 0 12px -10px rgba(30,41,59,.22); }
+.oh-stt { display: inline-block; min-width: 22px; padding: 1px 5px; border-radius: 6px; background: #f1f5f9; color: #475569; font-weight: 800; font-size: calc(.66rem * var(--ohs)); text-align: center; }
 .oh-rz { position: absolute; top: 0; right: -3px; width: 7px; height: 100%; cursor: col-resize; z-index: 7; }
 .oh-rz::after { content: ''; position: absolute; left: 3px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: transparent; transition: background .12s; }
 .oh-table th:hover .oh-rz::after, .oh-rz.drag::after { background: #fbbf24; }
