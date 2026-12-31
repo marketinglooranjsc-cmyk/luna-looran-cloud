@@ -103,8 +103,11 @@ function doGet(e) {
     const rows = [];
     for (let i = 0; i < numRows; i++) {
       const v = values[headerIdx + 1 + i];
-      const cid = String(v[0] || '').trim();
-      if (!cid) continue;
+      const rawCid = String(v[0] || '').trim();
+      const rawTitle = String(v[5] || '').trim();
+      const rawNeedMd = lunaNormHeader_(v[cmap.needMDR] || '');
+      if (!rawCid && !rawTitle && rawNeedMd !== 'co') continue;
+      const cid = rawCid || ('ROW-' + (dataStartRow + i));
       const rt = richMN[i] || [];
       const getUrl = (colZeroIdx, fallback) => {
         try {
