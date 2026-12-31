@@ -244,34 +244,28 @@ function doPost(e) {
     for (let i = 0; i < updates.length; i++) {
       const u = updates[i] || {};
       const cid = String(u.contentId || '').trim().toUpperCase();
-      if (!cid) continue;
+      const finalLink = String(u.finalLink || '').trim();
+      // Chỉ trả đúng Link Final về ô Final của team Content — tuyệt đối không đụng các ô khác / ô được bảo vệ!
+      if (!cid || !finalLink) continue;
 
-      // Nhánh 1: Mã CT### thuộc tab "[12.26] Bàn giao Lark"
+      // Nhánh 1: Mã CT### thuộc tab "[12.26] Bàn giao Lark" -> chỉ ghi đúng cột Link Demo / Final
       if (/^CT\d+$/.test(cid) && sheet1226 && rowByCt1226[cid]) {
         const r12 = rowByCt1226[cid];
-        if (u.finalLink) safeSet(sheet1226, r12, c12Demo1, u.finalLink);
-        if (u.assignee) {
-          const curPic = String(sheet1226.getRange(r12, c12Pic1).getDisplayValue() || '').trim();
-          if (!curPic) safeSet(sheet1226, r12, c12Pic1, u.assignee);
+        const wrote12 = safeSet(sheet1226, r12, c12Demo1, finalLink);
+        if (wrote12) {
+          applied.push({ contentId: cid, row: r12, orderId: u.orderId || '', hasFinal: true });
         }
-        if (u.lunaStatus) safeSet(sheet1226, r12, c12EditSt1, u.lunaStatus);
-        if (u.lunaStatus === 'Xong' && u.finalLink) {
-          safeSet(sheet1226, r12, c12Stat1, 'Xong');
-        }
-        applied.push({ contentId: cid, row: r12, orderId: u.orderId || '', statusU: u.lunaStatus || u.statusU || '', hasFinal: Boolean(u.finalLink) });
         continue;
       }
 
-      // Nhánh 2: Tab "[01.27] Tracking chi tiết"
-      // QUAN TRỌNG: Không bao giờ ghi mù theo số dòng ROW-<n> (khi Content chèn/xóa dòng sẽ bị lệch sang bài khác như FB-1226-29!)
+      // Nhánh 2: Tab "[01.27] Tracking chi tiết" -> chỉ ghi đúng ô "Link Final M&D"
+      // QUAN TRỌNG: Không bao giờ ghi mù theo số dòng ROW-<n> (tránh lệch dòng khi Content chèn/xóa dòng)
       let rowNum = rowByCid[cid];
       if (!rowNum && /^ROW-(\d+)$/.test(cid)) {
         const oidUpper = String(u.orderId || '').trim().toUpperCase();
-        // 1) Ưu tiên tuyệt đối: tìm đúng dòng đang mang Mã Order này
         if (oidUpper && rowByOrderCode[oidUpper]) {
           rowNum = rowByOrderCode[oidUpper];
         }
-        // 2) Nếu chưa có Mã Order trên Sheet -> tìm dòng KHÔNG có CONTENT_ID và khớp tiêu đề
         if (!rowNum && u.title) {
           const wantTitle = lunaNormHeader_(u.title);
           for (let r = headerIdx + 1; r < colA.length; r++) {
@@ -284,7 +278,6 @@ function doPost(e) {
             }
           }
         }
-        // 3) Kiểm tra an toàn: nếu vẫn rơi vào dòng đã có CONTENT_ID khác hoặc Mã Order khác -> bỏ qua, tuyệt đối không ghi đè nhầm!
         if (rowNum) {
           const targetCid = String(colA[rowNum - 1][0] || '').trim();
           const targetCode = String(colOrderCodeAll[rowNum - 1][0] || '').trim().toUpperCase();
@@ -295,62 +288,10 @@ function doPost(e) {
       }
       if (!rowNum) continue;
 
-      // Tự động dò đúng cột theo tên tiêu đề + dùng safeSet để nếu 1 ô bị khóa bảo vệ thì vẫn ghi được Link Final & Trạng thái M&D!
-      if (u.orderId) {
-        safeSet(sheet, rowNum, colOrderCode1, u.orderId);
-        const curS = String(sheet.getRange(rowNum, colTicket1).getDisplayValue() || '').trim();
-        let hasRichLinkS = false;
-        try {
-          const rtS = sheet.getRange(rowNum, colTicket1).getRichTextValue();
-          hasRichLinkS = Boolean(rtS && rtS.getLinkUrl());
-        } catch (err) {}
-        if (!hasRichLinkS && !/^https?:\/\//i.test(curS)) {
-          safeSet(sheet, rowNum, colTicket1, u.orderId);
-        }
+      const wroteFinal = safeSet(sheet, rowNum, colFinalLink1, finalLink);
+      if (wroteFinal) {
+        applied.push({ contentId: cid, row: rowNum, orderId: u.orderId || '', hasFinal: true });
       }
-
-      if (u.statusU) {
-        safeSet(sheet, rowNum, colStatusU1, u.statusU);
-      }
-
-      if (u.finalLink) {
-        safeSet(sheet, rowNum, colFinalLink1, u.finalLink);
-      }
-
-      if (u.statusU === 'Đã nhận final' && u.finalLink) {
-        const curM = String(sheet.getRange(rowNum, colProgressM1).getDisplayValue() || '').trim();
-        if (curM === 'Chờ M&D') {
-          safeSet(sheet, rowNum, colProgressM1, 'Chờ duyệt');
-        }
-      }
-
-      applied.push({ contentId: cid, row: rowNum, orderId: u.orderId || '', statusU: u.statusU || '', hasFinal: Boolean(u.finalLink) });
-    }
-
-    // Ghi nhận vào tab "Sync & AI Log" nếu có (bọc try/catch để không làm hỏng batch nếu tab Log bị bảo vệ)
-    if (applied.length > 0) {
-      try {
-        const logSheet = ss.getSheetByName('Sync & AI Log');
-        if (logSheet) {
-          const nowStr = Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'dd/MM/yyyy HH:mm');
-          const detail = applied
-            .slice(0, 8)
-            .map(function (a) {
-              return a.contentId + ' -> ' + (a.orderId || '') + ' [' + (a.statusU || '') + (a.hasFinal ? ' · Đã trả Link Final' : '') + ']';
-            })
-            .join('; ');
-          logSheet.appendRow([
-            'LUNA-' + Utilities.formatDate(new Date(), 'Asia/Ho_Chi_Minh', 'ddMM-HHmm'),
-            nowStr,
-            'Luna Order Hub (M&D)',
-            String(applied.length),
-            '0',
-            'OK',
-            detail + (applied.length > 8 ? ' (+' + (applied.length - 8) + ' dòng khác)' : ''),
-            String(body.actor || 'Luna AI'),
-          ]);
-        }
-      } catch (logErr) {}
     }
 
     SpreadsheetApp.flush();
